@@ -3,7 +3,7 @@
 ## Notes: Shows when you or your party have Poison, Disease (Magic with Cleanse) or a movement impairing effect. Click the icon to cast Purify/Cleanse or Blessing of Freedom. Command: /lh
 ## Notes-deDE: Zeigt dir und deiner Gruppe, wann Gift, Krankheit (mit Reinigung des Glaubens auch Magie) oder eine Bewegungseinschränkung zu entfernen ist. Klick auf das Symbol wirkt Läutern bzw. Segen der Freiheit. Befehl: /lh
 ## Author: Goromier
-## Version: 1.1.2
+## Version: 1.1.3
 ## X-Curse-Project-ID: 1833275
 ## SavedVariablesPerCharacter: LaeuternHelferDB
 
