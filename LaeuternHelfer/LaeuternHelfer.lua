@@ -7,7 +7,7 @@
 
 local LH = CreateFrame("Frame", "LaeuternHelferCore")
 
-local VERSION = "1.1.2"
+local VERSION = "1.1.3"
 local DISCORD = "https://discord.gg/uEaAeNwx8R"
 
 ------------------------------------------------------------
@@ -411,6 +411,24 @@ local TYPE_WORDS = {
   Poison = "Poison", Disease = "Disease", Magic = "Magic", Curse = "Curse",
 }
 
+-- FIX 1.1.3: WoW Forever liefert die Debuff-Art teils uebersetzt
+-- ("Gift" statt "Poison"). Vorher wurde "Gift" als unbekannt verworfen
+-- und Giftspucke & Co. nie angezeigt.
+local function NormType(t)
+  if type(t) ~= "string" or t == "" then return nil end
+  if TYPE_WORDS[t] then return TYPE_WORDS[t] end
+  local low = t:lower()
+  for w, v in pairs(TYPE_WORDS) do
+    if low == w:lower() then return v end
+  end
+  return nil
+end
+
+local function TypeFromLine(line)
+  local s = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):match("^%s*(.-)%s*$")
+  return NormType(s)
+end
+
 local scanTip
 local function TooltipLines(unit, index, filter)
   local out = {}
@@ -445,12 +463,14 @@ local function TooltipLines(unit, index, filter)
   return out
 end
 
+-- FIX 1.1.3: Nur sichere Ergebnisse dauerhaft merken. Fand der Tooltip
+-- beim ersten Lesen (noch) keine Art, wird nach 2 s neu gefragt.
 local classCache = {}
+local NEG_RETRY = 2
 
 -- Liefert: Art ("Poison"/"Disease"/"Magic"/nil), bewegungseinschraenkend?, Name
 local function Classify(unit, i, a, filter)
-  local t = plain(a.dispelName)
-  if type(t) ~= "string" or t == "" then t = nil end
+  local t = NormType(plain(a.dispelName))
   local n = plain(a.name)
   if type(n) ~= "string" then n = nil end
   local id = plain(a.spellId)
@@ -461,11 +481,12 @@ local function Classify(unit, i, a, filter)
 
   local key = id or n
   local c = key and classCache[key]
+  if c and c.retry and GetTime() >= c.retry then c = nil end
   if not c then
     local lines = TooltipLines(unit, i, filter)
     c = { move = false }
     for _, line in ipairs(lines) do
-      if not c.t and TYPE_WORDS[line] then c.t = TYPE_WORDS[line] end
+      if not c.t then c.t = TypeFromLine(line) end
       if not c.move then
         local low = line:lower()
         for _, w in ipairs(MOVE_WORDS) do
@@ -473,7 +494,10 @@ local function Classify(unit, i, a, filter)
         end
       end
     end
-    if key and #lines > 0 then classCache[key] = c end
+    if key and #lines > 0 then
+      if not (c.t or c.move) then c.retry = GetTime() + NEG_RETRY end
+      classCache[key] = c
+    end
   end
   return t or c.t, move or c.move, n
 end
@@ -534,15 +558,18 @@ local function ScanUnit(unit)
 
   -- FIX 1.1: Immer zusaetzlich fragen, welche Debuffs du laut Spiel bannen
   -- kannst (Filter "RAID") – nicht nur, wenn die Art geheim ist.
-  if wantDisp and not st.disp and anyAura then
+  -- FIX 1.1.3: auch fragen, wenn die normale Liste nichts geliefert hat,
+  -- und deutsche Debuff-Arten nicht mehr verwerfen.
+  if wantDisp and not st.disp then
     for i = 1, 40 do
       local a = GetAura(unit, i, "HARMFUL|RAID")
       if not a then break end
-      local t = plain(a.dispelName)
-      if type(t) ~= "string" or t == "" or DispAllowed(t) then
+      local t = NormType(plain(a.dispelName))
+      if not t then t = Classify(unit, i, a, "HARMFUL|RAID") end
+      if not t or DispAllowed(t) then
         st.dispCount = (st.dispCount or 0) + 1
         if not st.disp then
-          st.disp = { aura = a, kind = (type(t) == "string" and t ~= "") and t or "?", index = i, filter = "HARMFUL|RAID" }
+          st.disp = { aura = a, kind = t or "?", index = i, filter = "HARMFUL|RAID" }
         end
       end
     end
