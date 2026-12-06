@@ -5,17 +5,23 @@
 -- Ein Klick auf das Symbol wirkt den passenden Zauber auf diese Person.
 -- Befehl im Spiel: /lh
 
+local ADDON, ns = ...
 local LH = CreateFrame("Frame", "LaeuternHelferCore")
 
-local VERSION = "1.1.3"
+local VERSION = "1.2.0"
 local DISCORD = "https://discord.gg/uEaAeNwx8R"
+
+-- Tastaturbelegung (Bindings.xml): naechsten Toten wiederbeleben
+BINDING_HEADER_LAEUTERNHELFER = "Läutern-Helfer"
+_G["BINDING_NAME_CLICK LaeuternHelferResButton:LeftButton"] =
+  (GetLocale and GetLocale() == "deDE") and "Nächsten Toten wiederbeleben" or "Resurrect next dead player"
 
 ------------------------------------------------------------
 -- Sprache
 ------------------------------------------------------------
 local IS_DE = (GetLocale and GetLocale() == "deDE")
 
-local T = IS_DE and {
+local T_DE = {
   DRAG = "Läutern-Helfer – hier ziehen  (/lh)", DRAGWARN = "Warnung – hier ziehen",
   COL_DISP = "Läutern", COL_MOVE = "Freiheit",
   ME = "Ich", PARTY = "Gruppe %d",
@@ -45,12 +51,26 @@ local T = IS_DE and {
   OPENMENU = "Läutern-Helfer-Menü öffnen",
   TEST_MSG_ON = "Testmodus an – Beispiel-Debuffs werden angezeigt. Endet automatisch im Kampf.",
   TEST_MSG_OFF = "Testmodus aus.",
+  TIP_NAME_RES = "Klick: als Ziel wählen – Tote: Erlösung",
+  DEAD = "TOT",
+  SEC_RAID = "Schlachtzug", RAIDMODE = "Anzeige-Modus:", O_raidTanks = "Eigene Tank-Gruppe (Haupttanks und Tank-Rolle)",
+  RM_auto = "Automatisch", RM_party = "Nur Gruppe (5)", RM_10 = "Raid 10", RM_25 = "Raid 25", RM_40 = "Raid 40",
+  RAIDTEST = "Raid-Test", RAIDTEST_ON = "Fake-Schlachtzug mit %d Spielern – Gruppen am Griff einzeln verschieben. Endet automatisch im Kampf.",
+  SEC_RES = "Wiederbeleben",
+  O_autoRes = "Klick auf Tote wirkt Erlösung (ohne Ziel wählen)",
+  O_resButton = "Knopf „Nächsten Toten wiederbeleben“ (außerhalb des Kampfes)",
+  RES_BTN = "Wiederbeleben: %s", RES_DRAG = "Wiederbeleben – hier ziehen", RES_NONE = "Keiner tot",
+  RES_TIP = "Klick wirkt Erlösung auf den nächsten toten Mitspieler.\nTaste dafür: Esc > Optionen > Tastaturbelegung > Läutern-Helfer.",
+  LANG = "Sprache:", LANG_auto = "Automatisch (wie das Spiel)", LANG_de = "Deutsch", LANG_en = "English",
+  LANG_RELOAD = "Sprache wird nach /reload übernommen.",
+  FAR = "  (zu weit)", CD = "  (Abklingzeit)",
   DISCORD_BTN = "Discord: Hilfe, Bugs & Ideen",
   DISCORD_MSG = "Hilfe, Bugs & Ideen auf Discord: ",
   DISCORD_NOTICE = "Hilfe, Bugs & Ideen auf unserem Discord: %s  (/lh discord)",
   DISCORD_POPUP = "Discord-Server |cff4fb3ffForever-Addons|r\nHilfe, Bugs & Ideen\n\nLink mit Strg+C kopieren und im Browser öffnen:",
-} or {
-  DRAG = "Purify Helper – drag here  (/lh)", DRAGWARN = "Warning – drag here",
+}
+local T_EN = {
+  DRAG = "Paladin Debuffer – drag here  (/lh)", DRAGWARN = "Warning – drag here",
   COL_DISP = "Purify", COL_MOVE = "Freedom",
   ME = "Me", PARTY = "Party %d",
   W_DISP = "PURIFY: %s", W_MOVE = "FREEDOM: %s",
@@ -59,7 +79,7 @@ local T = IS_DE and {
   NOT_LEARNED = "Not learned yet",
   AFTERCOMBAT = "Will be applied after combat.",
   LOADED = "loaded. Type /lh for the menu.",
-  OPT_TITLE = "Purify Helper – Settings",
+  OPT_TITLE = "Paladin Debuffer – Settings",
   SEC_SHOW = "Display", SEC_DEBUFF = "What should be shown?", SEC_ALERT = "Warnings",
   SEC_LIST = "Custom movement debuffs (exact in-game name)",
   O_locked = "Lock frames",
@@ -76,14 +96,39 @@ local T = IS_DE and {
   O_sound = "Warning sound on new debuff",
   SCALE = "Size:", ADD = "Add", CLEAR = "Clear list", EMPTYLIST = "(no custom entries)",
   TEST_ON = "Test mode on", TEST_OFF = "Test mode off", RESET = "Reset positions",
-  OPENMENU = "Open Purify Helper menu",
+  OPENMENU = "Open Paladin Debuffer menu",
   TEST_MSG_ON = "Test mode on – sample debuffs are shown. Ends automatically in combat.",
   TEST_MSG_OFF = "Test mode off.",
+  TIP_NAME_RES = "Click: target – dead players: Redemption",
+  DEAD = "DEAD",
+  SEC_RAID = "Raid", RAIDMODE = "Display mode:", O_raidTanks = "Separate tank group (main tanks and tank role)",
+  RM_auto = "Automatic", RM_party = "Party only (5)", RM_10 = "Raid 10", RM_25 = "Raid 25", RM_40 = "Raid 40",
+  RAIDTEST = "Raid test", RAIDTEST_ON = "Fake raid with %d players – drag each group by its handle. Ends automatically in combat.",
+  SEC_RES = "Resurrection",
+  O_autoRes = "Clicking a dead player casts Redemption (no targeting)",
+  O_resButton = "Button \"Resurrect next dead player\" (out of combat)",
+  RES_BTN = "Resurrect: %s", RES_DRAG = "Resurrect – drag here", RES_NONE = "Nobody dead",
+  RES_TIP = "Click casts Redemption on the next dead group member.\nKey binding: Esc > Options > Key Bindings > Läutern-Helfer.",
+  LANG = "Language:", LANG_auto = "Automatic (game language)", LANG_de = "Deutsch", LANG_en = "English",
+  LANG_RELOAD = "Language will change after /reload.",
+  FAR = "  (out of range)", CD = "  (cooldown)",
   DISCORD_BTN = "Discord: help, bugs & ideas",
   DISCORD_MSG = "Help, bugs & ideas on Discord: ",
   DISCORD_NOTICE = "Help, bugs & ideas on our Discord: %s  (/lh discord)",
   DISCORD_POPUP = "Discord server |cff4fb3ffForever-Addons|r\nHelp, bugs & ideas\n\nCopy the link with Ctrl+C and open it in your browser:",
 }
+
+-- NEU 1.2.0: Sprache waehlbar (Auto / Deutsch / English), wird beim Login angewendet
+local CLIENT_DE = IS_DE
+local FORCED = false -- Sprache weicht vom Spiel-Client ab
+local T = {}
+local function ApplyLanguage(lang)
+  if lang == "de" then IS_DE = true elseif lang == "en" then IS_DE = false else IS_DE = CLIENT_DE end
+  FORCED = (IS_DE ~= CLIENT_DE)
+  for key in pairs(T) do T[key] = nil end
+  for key, v in pairs(IS_DE and T_DE or T_EN) do T[key] = v end
+end
+ApplyLanguage("auto")
 
 ------------------------------------------------------------
 -- Einstellungen
@@ -93,6 +138,7 @@ local DEFAULTS = {
   showSelf = true, showParty = true, hideEmpty = false, tooltip = true,
   poison = true, disease = true, magic = true, useCleanse = true, move = true,
   warn = true, sound = true,
+  raidMode = "auto", raidTanks = true, autoRes = true, resButton = true, lang = "auto",
 }
 
 local ICON = 36          -- Groesse der Symbole
@@ -228,12 +274,13 @@ local function Knows(id, name)
 end
 
 -- Zaubernamen ueber die ID holen: passt automatisch zur Spielsprache
-local ID = { purify = 1152, cleanse = 4987, freedom = 1044 }
+local ID = { purify = 1152, cleanse = 4987, freedom = 1044, redemption = 7328 }
 local SPELL = {}
 local function ResolveSpells()
-  SPELL.purify  = SpellNameByID(ID.purify)  or (IS_DE and "Läutern" or "Purify")
-  SPELL.cleanse = SpellNameByID(ID.cleanse) or (IS_DE and "Reinigung des Glaubens" or "Cleanse")
-  SPELL.freedom = SpellNameByID(ID.freedom) or (IS_DE and "Segen der Freiheit" or "Blessing of Freedom")
+  SPELL.purify  = SpellNameByID(ID.purify)  or (CLIENT_DE and "Läutern" or "Purify")
+  SPELL.cleanse = SpellNameByID(ID.cleanse) or (CLIENT_DE and "Reinigung des Glaubens" or "Cleanse")
+  SPELL.freedom = SpellNameByID(ID.freedom) or (CLIENT_DE and "Segen der Freiheit" or "Blessing of Freedom")
+  SPELL.redemption = SpellNameByID(ID.redemption) or (CLIENT_DE and "Erlösung" or "Redemption")
 end
 
 local function SpellOnCD(name)
@@ -364,6 +411,7 @@ local function RefreshCache()
     cache.disp, cache.magic = nil, false
   end
   cache.freedom = Knows(ID.freedom, SPELL.freedom)
+  cache.res = Knows(ID.redemption, SPELL.redemption)
 end
 
 ------------------------------------------------------------
@@ -611,7 +659,9 @@ local TEST = {
 ------------------------------------------------------------
 -- Fenster bauen
 ------------------------------------------------------------
-local bar, handle, warnFrame
+local bar, handle, warnFrame, resBtn
+local NameClick
+local Sync -- weiter unten festgelegt
 local rows = {}
 local state, dirty = {}, {}
 local EMPTY = {}
@@ -725,7 +775,7 @@ local function Build()
     r:SetSize(ROW_W, ROW_H)
     r:SetAttribute("unit", unit)
     r:SetAttribute("type1", "target")
-    r:RegisterForClicks("AnyUp")
+    r:RegisterForClicks("AnyUp", "AnyDown")
     r.unit, r.index = unit, i
 
     r.bg = r:CreateTexture(nil, "BACKGROUND")
@@ -755,8 +805,8 @@ local function Build()
     r:HookScript("OnEnter", function(self)
       if not LaeuternHelferDB.tooltip then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      if not pcall(GameTooltip.SetUnit, GameTooltip, self.unit) then GameTooltip:SetText(UnitLabel(self.unit, self.index)) end
-      GameTooltip:AddLine(T.TIP_NAME, 0.6, 0.8, 1)
+      if FORCED or not pcall(GameTooltip.SetUnit, GameTooltip, self.unit) then GameTooltip:SetText(UnitLabel(self.unit, self.index)) end
+      GameTooltip:AddLine((LaeuternHelferDB.autoRes and cache.res) and T.TIP_NAME_RES or T.TIP_NAME, 0.6, 0.8, 1)
       GameTooltip:Show()
     end)
     r:HookScript("OnLeave", function() GameTooltip:Hide() end)
@@ -798,6 +848,54 @@ local function Build()
   bar.err:SetWidth(400)
   bar.err:SetJustifyH("LEFT")
   bar.err:SetText("")
+
+  -- NEU 1.2.0: Knopf "Naechsten Toten wiederbeleben" (eigenes, verschiebbares Fenster)
+  resBtn = CreateFrame("Button", "LaeuternHelferResButton", UIParent, "SecureActionButtonTemplate")
+  resBtn:SetSize(200, 26)
+  resBtn:SetMovable(true)
+  resBtn:SetClampedToScreen(true)
+  resBtn:RegisterForClicks("AnyUp", "AnyDown")
+  RestorePos(resBtn, "resPos", "CENTER", 0, 120)
+  local rb = resBtn:CreateTexture(nil, "BACKGROUND")
+  rb:SetAllPoints()
+  rb:SetColorTexture(0.05, 0.08, 0.14, 0.9)
+  for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
+                       { "TOPLEFT", "BOTTOMLEFT", false }, { "TOPRIGHT", "BOTTOMRIGHT", false } }) do
+    local t = resBtn:CreateTexture(nil, "BORDER")
+    t:SetPoint(e[1]); t:SetPoint(e[2])
+    if e[3] then t:SetHeight(1) else t:SetWidth(1) end
+    t:SetColorTexture(1, 0.82, 0.3, 0.7)
+  end
+  resBtn.icon = resBtn:CreateTexture(nil, "ARTWORK")
+  resBtn.icon:SetSize(22, 22)
+  resBtn.icon:SetPoint("LEFT", 2, 0)
+  resBtn.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  resBtn.icon:SetTexture("Interface\\Icons\\Spell_Holy_Resurrection")
+  resBtn.text = resBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  resBtn.text:SetPoint("LEFT", resBtn.icon, "RIGHT", 6, 0)
+  resBtn.text:SetPoint("RIGHT", -6, 0)
+  resBtn.text:SetJustifyH("LEFT")
+  pcall(resBtn.text.SetFont, resBtn.text, STANDARD_TEXT_FONT, 12, "")
+  resBtn.hint = resBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  resBtn.hint:SetPoint("BOTTOM", resBtn, "TOP", 0, 3)
+  resBtn.hint:SetText(T.RES_DRAG)
+  resBtn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  resBtn:RegisterForDrag("LeftButton")
+  resBtn:SetScript("OnDragStart", function(self)
+    if not LaeuternHelferDB.locked and not InCombatLockdown() then self:StartMoving() end
+  end)
+  resBtn:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    SavePos(self, "resPos")
+  end)
+  resBtn:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(T.SEC_RES)
+    GameTooltip:AddLine(T.RES_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  resBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  resBtn:Hide()
 end
 
 local function ShowError(where, err)
@@ -809,6 +907,18 @@ end
 ------------------------------------------------------------
 -- Tooltip
 ------------------------------------------------------------
+-- Anzeigenamen der Zauber, wenn die Sprache vom Spiel-Client abweicht
+local SPELL_SHOW = { de = { purify = "Läutern", cleanse = "Reinigung des Glaubens", freedom = "Segen der Freiheit", redemption = "Erlösung" },
+                     en = { purify = "Purify", cleanse = "Cleanse", freedom = "Blessing of Freedom", redemption = "Redemption" } }
+local function Show(name)
+  if not FORCED or not name then return name end
+  local tbl = SPELL_SHOW[IS_DE and "de" or "en"]
+  for key, loc in pairs(SPELL) do
+    if loc == name and tbl[key] then return tbl[key] end
+  end
+  return name
+end
+
 ShowTip = function(b)
   if not LaeuternHelferDB.tooltip then return end
   GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
@@ -824,16 +934,16 @@ ShowTip = function(b)
   if not shown then
     local title
     if b.kind == "disp" then title = cache.disp or SPELL.purify else title = SPELL.freedom end
-    GameTooltip:SetText(title or "?")
+    GameTooltip:SetText(Show(title) or "?")
     if (b.kind == "disp" and not cache.disp) or (b.kind == "move" and not cache.freedom) then
       GameTooltip:AddLine(T.NOT_LEARNED, 1, 0.3, 0.3)
     end
   end
   if b.kind == "disp" then
-    if cache.disp then GameTooltip:AddLine(T.TIP_L:format(cache.disp), 0.6, 0.8, 1) end
-    if cache.freedom then GameTooltip:AddLine(T.TIP_R:format(SPELL.freedom), 0.6, 0.8, 1) end
+    if cache.disp then GameTooltip:AddLine(T.TIP_L:format(Show(cache.disp)), 0.6, 0.8, 1) end
+    if cache.freedom then GameTooltip:AddLine(T.TIP_R:format(Show(SPELL.freedom)), 0.6, 0.8, 1) end
   elseif cache.freedom then
-    GameTooltip:AddLine(T.TIP_L:format(SPELL.freedom), 0.6, 0.8, 1)
+    GameTooltip:AddLine(T.TIP_L:format(Show(SPELL.freedom)), 0.6, 0.8, 1)
   end
   GameTooltip:Show()
 end
@@ -841,11 +951,24 @@ end
 ------------------------------------------------------------
 -- Klick-Zauber, Sichtbarkeit, Sperren, Groesse
 ------------------------------------------------------------
+-- NEU 1.2.0: Klick auf einen Namen. Mit "Klick auf Tote wirkt Erlösung":
+-- Tote werden wiederbelebt, Lebende als Ziel gewaehlt – ohne vorher anzuwaehlen.
+NameClick = function(u)
+  if LaeuternHelferDB.autoRes and cache.res then
+    return "macro", "/cast [@" .. u .. ",dead] " .. SPELL.redemption .. "\n/target [@" .. u .. ",nodead]"
+  end
+  return "target", nil
+end
+
 local function UpdateAttributes()
   if InCombatLockdown() then LH.pending = true return end
   RefreshCache()
   for _, r in ipairs(rows) do
     local u = r.unit
+    -- NEU 1.2.0: Klick auf den Namen – Ziel waehlen, bei Toten Erlösung
+    local ty, mt = NameClick(u)
+    r:SetAttribute("type1", ty)
+    r:SetAttribute("macrotext1", mt)
     if cache.disp then
       r.disp:SetAttribute("type1", "macro")
       r.disp:SetAttribute("macrotext1", "/cast [@" .. u .. "] " .. cache.disp)
@@ -858,6 +981,51 @@ local function UpdateAttributes()
     r.disp:SetAttribute("macrotext2", "/cast [@" .. u .. "] " .. SPELL.freedom)
     r.move:SetAttribute("type", "macro")
     r.move:SetAttribute("macrotext", "/cast [@" .. u .. "] " .. SPELL.freedom)
+  end
+end
+
+-- NEU 1.2.0: naechsten toten Mitspieler suchen und den Knopf darauf richten.
+-- Laeuft nur ausserhalb des Kampfes (Erlösung geht im Kampf ohnehin nicht).
+local resUnit
+local function UpdateResButton()
+  if not resBtn or InCombatLockdown() then return end
+  local db = LaeuternHelferDB
+  local name = SPELL.redemption
+  local best, far
+  if db.resButton and cache.res then
+    local units = {}
+    if IsInRaid and IsInRaid() then
+      for i = 1, 40 do units[#units + 1] = "raid" .. i end
+    else
+      for i = 1, 4 do units[#units + 1] = "party" .. i end
+    end
+    for _, u in ipairs(units) do
+      if plain(UnitExists(u)) and not plain(try(UnitIsUnit, u, "player"))
+        and plain(try(UnitIsDead, u)) and not plain(try(UnitIsGhost, u))
+        and plain(try(UnitIsConnected, u)) ~= false then
+        if SpellInRange(name, u) ~= false then best = u break end
+        far = far or u
+      end
+    end
+    best = best or far
+  end
+  if best ~= resUnit then
+    resUnit = best
+    resBtn:SetAttribute("type", best and "spell" or nil)
+    resBtn:SetAttribute("spell", best and name or nil)
+    resBtn:SetAttribute("unit", best)
+  end
+  if best then
+    local n = plain(try(UnitName, best))
+    resBtn.text:SetText(T.RES_BTN:format(type(n) == "string" and n or best))
+    resBtn:SetAlpha(SpellInRange(name, best) == false and 0.5 or 1)
+    resBtn:Show()
+  elseif db.resButton and not db.locked then
+    resBtn.text:SetText(T.RES_NONE)  -- zum Verschieben sichtbar, solange entsperrt
+    resBtn:SetAlpha(0.5)
+    resBtn:Show()
+  else
+    resBtn:Hide()
   end
 end
 
@@ -892,12 +1060,16 @@ local function ApplyLock()
   warnFrame:EnableMouse(not locked)
   warnFrame.hint:SetShown(not locked)
   warnFrame.bg:SetShown(not locked)
+  if resBtn then resBtn.hint:SetShown(not locked); pcall(UpdateResButton) end
+  if ns.Raid and ns.Raid.ready then pcall(ns.Raid.ApplyLock) end
 end
 
 local function ApplyScale()
   if InCombatLockdown() then LH.pending = true return end
   bar:SetScale(LaeuternHelferDB.scale)
   warnFrame:SetScale(LaeuternHelferDB.scale)
+  if resBtn then resBtn:SetScale(LaeuternHelferDB.scale) end
+  if ns.Raid and ns.Raid.ready then pcall(ns.Raid.ApplyScale) end
 end
 
 local function MarkAllDirty()
@@ -1019,7 +1191,13 @@ local function DrawIcon(b, d, spell, known, enabled, unit, count)
   return "go"
 end
 
-local SUFFIX = IS_DE and { far = "  (zu weit)", cd = "  (Abklingzeit)" } or { far = "  (out of range)", cd = "  (cooldown)" }
+-- Schnittstelle fuer das Schlachtzugs-Modul
+ns.LH = { MakeIcon = MakeIcon, DrawIcon = DrawIcon, ScanUnit = ScanUnit, cache = cache, SPELL = SPELL, TEX = TEX }
+
+local function Suffix(k)
+  if k == "far" then return T.FAR elseif k == "cd" then return T.CD end
+  return ""
+end
 
 local function DrawRow(r, warns)
   if not r:IsShown() then return end
@@ -1059,8 +1237,8 @@ local function DrawRow(r, warns)
   end
 
   local label = UnitLabel(u, i)
-  if s1 then warns[#warns + 1] = { key = u .. ":disp", text = T.W_DISP:format(label) .. (SUFFIX[s1] or "") } end
-  if s2 then warns[#warns + 1] = { key = u .. ":move", text = T.W_MOVE:format(label) .. (SUFFIX[s2] or "") } end
+  if s1 then warns[#warns + 1] = { key = u .. ":disp", text = T.W_DISP:format(label) .. Suffix(s1) } end
+  if s2 then warns[#warns + 1] = { key = u .. ":move", text = T.W_MOVE:format(label) .. Suffix(s2) } end
 end
 
 local lastKeys = {}
@@ -1071,6 +1249,10 @@ local function Redraw()
   local firstErr
   for _, r in ipairs(rows) do
     local ok, err = pcall(DrawRow, r, warns)
+    if not ok and not firstErr then firstErr = err end
+  end
+  if ns.Raid and ns.Raid.ready then
+    local ok, err = pcall(ns.Raid.Draw, warns)
     if not ok and not firstErr then firstErr = err end
   end
 
@@ -1099,7 +1281,7 @@ local function Redraw()
   if firstErr then error(firstErr, 0) end
 end
 
-local fullAcc, cacheAcc = 0, 0
+local fullAcc, cacheAcc, raidAcc = 0, 0, 0
 
 local function Tick(dt)
   cacheAcc = cacheAcc + dt
@@ -1117,6 +1299,13 @@ local function Tick(dt)
       dirty[u] = nil
       state[u] = ScanUnit(u)
     end
+  end
+  if full then pcall(UpdateResButton) end
+  if ns.Raid and ns.Raid.ready then
+    raidAcc = raidAcc + dt
+    local rfull = raidAcc >= 1
+    if rfull then raidAcc = 0 end
+    pcall(ns.Raid.Scan, rfull)
   end
   Redraw()
 end
@@ -1159,7 +1348,7 @@ end
 
 local function BuildOptions()
   opt = CreateFrame("Frame", "LaeuternHelferOptions", UIParent)
-  opt:SetSize(400, 676)
+  opt:SetSize(800, 600)
   opt:SetPoint("CENTER")
   opt:SetFrameStrata("DIALOG")
   opt:SetMovable(true)
@@ -1190,12 +1379,12 @@ local function BuildOptions()
   local close = CreateFrame("Button", nil, opt, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", 2, 2)
 
-  local checks = {}
-  local y = -36
+  local checks, binds = {}, {}
+  local y, cx = -36, 0
 
   local function Header(text)
     local fs = opt:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    fs:SetPoint("TOPLEFT", 14, y)
+    fs:SetPoint("TOPLEFT", cx + 14, y)
     fs:SetText(text)
     y = y - 20
   end
@@ -1203,7 +1392,7 @@ local function BuildOptions()
   local function Check(key, onChange)
     local cb = CreateFrame("CheckButton", nil, opt, "UICheckButtonTemplate")
     cb:SetSize(24, 24)
-    cb:SetPoint("TOPLEFT", 18, y)
+    cb:SetPoint("TOPLEFT", cx + 18, y)
     local fs = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     fs:SetPoint("LEFT", cb, "RIGHT", 4, 1)
     fs:SetWidth(340)
@@ -1267,12 +1456,12 @@ local function BuildOptions()
   Check("warn")
   Check("sound")
 
-  -- Eigene Liste
-  y = y - 4
+  -- Rechte Spalte: eigene Liste, Schlachtzug, Wiederbeleben, Sprache
+  cx, y = 400, -36
   Header(T.SEC_LIST)
   local eb = CreateFrame("EditBox", nil, opt, "InputBoxTemplate")
   eb:SetSize(220, 20)
-  eb:SetPoint("TOPLEFT", 26, y)
+  eb:SetPoint("TOPLEFT", cx + 26, y)
   eb:SetAutoFocus(false)
   eb:SetMaxLetters(60)
   local listFs = opt:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1294,13 +1483,13 @@ local function BuildOptions()
   eb:SetScript("OnEnterPressed", DoAdd)
   eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   y = y - 28
-  listFs:SetPoint("TOPLEFT", 22, y)
+  listFs:SetPoint("TOPLEFT", cx + 22, y)
   listFs:SetWidth(356)
   listFs:SetJustifyH("LEFT")
   y = y - 30
   local clr = CreateFrame("Button", nil, opt, "UIPanelButtonTemplate")
   clr:SetSize(120, 22)
-  clr:SetPoint("TOPLEFT", 20, y)
+  clr:SetPoint("TOPLEFT", cx + 20, y)
   clr:SetText(T.CLEAR)
   clr:SetScript("OnClick", function()
     LaeuternHelferDB.custom = {}
@@ -1309,14 +1498,68 @@ local function BuildOptions()
     RefreshList()
   end)
 
+  -- NEU 1.2.0: Schlachtzug
+  local function Cycle(label, list, key, lx, onChange)
+    local fs = opt:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    fs:SetPoint("TOPLEFT", cx + 22, y - 5)
+    fs:SetText(label)
+    local b = CreateFrame("Button", nil, opt, "UIPanelButtonTemplate")
+    b:SetSize(200, 22)
+    b:SetPoint("TOPLEFT", cx + lx, y)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    local function Label() b:SetText(T[list.prefix .. (LaeuternHelferDB[key] or list[1])] or "?") end
+    b:SetScript("OnClick", function(_, mouse)
+      local idx = 1
+      for n, v in ipairs(list) do if v == LaeuternHelferDB[key] then idx = n end end
+      idx = idx + ((mouse == "RightButton") and -1 or 1)
+      if idx > #list then idx = 1 elseif idx < 1 then idx = #list end
+      LaeuternHelferDB[key] = list[idx]
+      Label()
+      if onChange then onChange() end
+    end)
+    binds[#binds + 1] = Label
+    y = y - 28
+  end
+  y = y - 34
+  Header(T.SEC_RAID)
+  Cycle(T.RAIDMODE, { "auto", "party", "10", "25", "40", prefix = "RM_" }, "raidMode", 170, function()
+    if InCombatLockdown() then Print(T.AFTERCOMBAT) end
+    Sync()
+  end)
+  Check("raidTanks", function() Sync() end)
+  local rts = {}
+  for n, size in ipairs({ 10, 25, 40 }) do
+    local rt = CreateFrame("Button", nil, opt, "UIPanelButtonTemplate")
+    rt:SetSize(110, 22)
+    rt:SetPoint("TOPLEFT", cx + 20 + (n - 1) * 116, y - 2)
+    rt:SetText(T.RAIDTEST .. " " .. size)
+    rt:SetScript("OnClick", function() SlashCmdList.LAEUTERNHELFER("test " .. size); RefreshOptions() end)
+    rts[n] = rt
+  end
+  y = y - 34
+
+  -- NEU 1.2.0: Wiederbeleben
+  Header(T.SEC_RES)
+  Check("autoRes", function() Sync() end)
+  Check("resButton", function() resUnit = false; UpdateResButton() end)
+
+  -- NEU 1.2.0: Sprache
+  y = y - 8
+  Cycle(T.LANG, { "auto", "de", "en", prefix = "LANG_" }, "lang", 130, function() Print(T.LANG_RELOAD) end)
+
   -- Untere Knoepfe
   local test = CreateFrame("Button", nil, opt, "UIPanelButtonTemplate")
   test:SetSize(170, 24)
   test:SetPoint("BOTTOMLEFT", 20, 16)
   test:SetScript("OnClick", function(self)
     if InCombatLockdown() then Print(T.AFTERCOMBAT) return end
-    SetTestMode(not testMode)
-    self:SetText(testMode and T.TEST_OFF or T.TEST_ON)
+    if ns.Raid.ready and ns.Raid.GetTest() then
+      ns.Raid.SetTest(nil)
+      if testMode then SetTestMode(false) else Print(T.TEST_MSG_OFF) end
+    else
+      SetTestMode(not testMode)
+    end
+    self:SetText((testMode or (ns.Raid.ready and ns.Raid.GetTest())) and T.TEST_OFF or T.TEST_ON)
   end)
   local reset = CreateFrame("Button", nil, opt, "UIPanelButtonTemplate")
   reset:SetSize(170, 24)
@@ -1324,9 +1567,11 @@ local function BuildOptions()
   reset:SetText(T.RESET)
   reset:SetScript("OnClick", function()
     if InCombatLockdown() then Print(T.AFTERCOMBAT) return end
-    LaeuternHelferDB.barPos, LaeuternHelferDB.warnPos = nil, nil
+    LaeuternHelferDB.barPos, LaeuternHelferDB.warnPos, LaeuternHelferDB.resPos = nil, nil, nil
     RestorePos(bar, "barPos", "LEFT", 260, 40)
     RestorePos(warnFrame, "warnPos", "CENTER", 0, 180)
+    RestorePos(resBtn, "resPos", "CENTER", 0, 120)
+    if ns.Raid.ready then ns.Raid.ResetPositions() end
   end)
   -- Discord-Knopf ueber den unteren Knoepfen
   local dc = CreateFrame("Button", nil, opt, "UIPanelButtonTemplate")
@@ -1338,7 +1583,8 @@ local function BuildOptions()
   RefreshOptions = function()
     for _, cb in ipairs(checks) do cb:SetChecked(LaeuternHelferDB[cb.key] and true or false) end
     sv:SetText(("%.1f"):format(LaeuternHelferDB.scale))
-    test:SetText(testMode and T.TEST_OFF or T.TEST_ON)
+    test:SetText((testMode or (ns.Raid.ready and ns.Raid.GetTest())) and T.TEST_OFF or T.TEST_ON)
+    for _, f in ipairs(binds) do f() end
     RefreshList()
   end
   opt:SetScript("OnShow", function() RefreshOptions() end)
@@ -1357,7 +1603,7 @@ LaeuternHelferOpenOptions = OpenOptions
 -- Eintrag unter Optionen -> AddOns
 local function RegisterBlizzOptions()
   local p = CreateFrame("Frame")
-  p.name = IS_DE and "Läutern-Helfer" or "Purify Helper"
+  p.name = IS_DE and "Läutern-Helfer" or "Paladin Debuffer"
   local t = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
   t:SetPoint("TOPLEFT", 16, -16)
   t:SetText(p.name .. " " .. VERSION .. " – Goromier")
@@ -1398,13 +1644,15 @@ local function Help()
   Print("Version " .. VERSION .. " von Goromier")
   Print("/lh  – Menü öffnen")
   Print("/lh test  – Beispiel-Debuffs anzeigen (zum Verschieben und Ausprobieren)")
+  Print("/lh test 10  /  25  /  40  – Fake-Schlachtzug anzeigen, Gruppen einzeln verschieben")
+  Print("/lh lang de  /  en  /  auto  – Sprache wählen (danach /reload)")
   Print("/lh sperren  /  /lh entsperren  – Fenster festmachen oder verschiebbar machen")
   Print("/lh groesse 1.3  – alles größer oder kleiner (0.5 bis 2)")
   Print("/lh liste add Name  /  /lh liste weg Name  /  /lh liste  – eigene Bewegungs-Debuffs")
   Print("/lh debuffs  – zeigt, was auf dir erkannt wird (Fehlersuche)")
   Print("/lh reset  – Fenster zurück an die Standardposition")
   Print("/lh discord  – Link zu unserem Discord-Server (Hilfe, Bugs & Ideen)")
-  Print("Linksklick auf ein Symbol: Läutern bzw. Segen der Freiheit. Rechtsklick auf das Läutern-Symbol: Segen der Freiheit. Klick auf den Namen: als Ziel wählen.")
+  Print("Linksklick auf ein Symbol: Läutern bzw. Segen der Freiheit. Rechtsklick auf das Läutern-Symbol: Segen der Freiheit. Klick auf den Namen: als Ziel wählen, bei Toten Erlösung. Knopf „Wiederbeleben“ oder eigene Taste belebt den nächsten Toten.")
 end
 
 SLASH_LAEUTERNHELFER1 = "/lh"
@@ -1417,13 +1665,30 @@ SlashCmdList.LAEUTERNHELFER = function(msg)
   if cmd == "discord" then ShowDiscord() return end
   if not bar then Print(IS_DE and "Nur für Paladine aktiv." or "Only active for Paladins.") return end
 
+  if cmd == "lang" or cmd == "sprache" or cmd == "language" then
+    local v = (arg or ""):lower()
+    if v == "de" or v == "deutsch" then v = "de" elseif v == "en" or v == "english" or v == "englisch" then v = "en" else v = "auto" end
+    LaeuternHelferDB.lang = v
+    Print(T.LANG_RELOAD)
+    return
+  end
   if cmd == "" or cmd == "menu" or cmd == "menue" or cmd == "optionen" then
     OpenOptions()
   elseif cmd == "hilfe" or cmd == "help" then
     Help()
   elseif cmd == "test" then
     if InCombatLockdown() then Print(T.AFTERCOMBAT) return end
-    SetTestMode(not testMode)
+    local n = tonumber((arg or ""):match("(%d+)"))
+    if n == 10 or n == 25 or n == 40 then
+      -- NEU 1.2.0: Fake-Schlachtzug zum Ausprobieren und Verschieben der Gruppen
+      if testMode then SetTestMode(false) end
+      local cur = ns.Raid.GetTest()
+      ns.Raid.SetTest(cur ~= n and n or nil)
+      Print(ns.Raid.GetTest() and T.RAIDTEST_ON:format(n) or T.TEST_MSG_OFF)
+    else
+      if ns.Raid.ready and ns.Raid.GetTest() then ns.Raid.SetTest(nil) end
+      SetTestMode(not testMode)
+    end
   elseif cmd == "sperren" or cmd == "lock" then
     LaeuternHelferDB.locked = true
     ApplyLock()
@@ -1472,9 +1737,11 @@ SlashCmdList.LAEUTERNHELFER = function(msg)
     Print("Bannzauber: " .. tostring(cache.disp) .. " | Segen der Freiheit gelernt: " .. tostring(cache.freedom))
   elseif cmd == "reset" then
     if InCombatLockdown() then Print(T.AFTERCOMBAT) return end
-    LaeuternHelferDB.barPos, LaeuternHelferDB.warnPos = nil, nil
+    LaeuternHelferDB.barPos, LaeuternHelferDB.warnPos, LaeuternHelferDB.resPos = nil, nil, nil
     RestorePos(bar, "barPos", "LEFT", 260, 40)
     RestorePos(warnFrame, "warnPos", "CENTER", 0, 180)
+    RestorePos(resBtn, "resPos", "CENTER", 0, 120)
+    if ns.Raid.ready then ns.Raid.ResetPositions() end
     Print(IS_DE and "Positionen zurückgesetzt." or "Positions reset.")
   else
     Help()
@@ -1494,17 +1761,24 @@ end
 local WATCHED = {}
 for _, u in ipairs(UNITS) do WATCHED[u] = true end
 
-local function Sync()
+Sync = function()
   if InCombatLockdown() then LH.pending = true return end
   RefreshCache()
   UpdateAttributes()
   ApplyVisibility()
   MarkAllDirty()
+  if ns.Raid and ns.Raid.ready then
+    local ok, err = pcall(ns.Raid.Sync)
+    if not ok then ShowError("Schlachtzug", err) end
+  end
 end
 
 LH:SetScript("OnEvent", function(self, event, ...)
   if event == "UNIT_AURA" or event == "UNIT_CONNECTION" then
     local unit = ...
+    if bar and ns.Raid and ns.Raid.ready and type(unit) == "string" and (unit:find("^raid") or unit == "player") then
+      ns.Raid.MarkAura(unit) -- im Schlachtzug: beim naechsten Durchlauf (alle 0,1 s) lesen
+    end
     if WATCHED[unit] then
       dirty[unit] = true
       if bar and LaeuternHelferDB then
@@ -1529,6 +1803,10 @@ LH:SetScript("OnEvent", function(self, event, ...)
     local _, class = UnitClass("player")
     if class ~= "PALADIN" then return end
 
+    -- Sprache anwenden (Auto / Deutsch / English)
+    ApplyLanguage(LaeuternHelferDB.lang)
+    StaticPopupDialogs["LAEUTERNHELFER_DISCORD"].text = T.DISCORD_POPUP
+
     ResolveSpells()
     BuildMoveList()
     RefreshCache()
@@ -1536,6 +1814,17 @@ LH:SetScript("OnEvent", function(self, event, ...)
     local ok, err = pcall(Build)
     if not ok then ShowError("Aufbau", err) end
     if not bar or not warnFrame then return end
+
+    -- NEU 1.2.0: Schlachtzugs-Modul starten
+    local okR, errR = pcall(ns.Raid.Init, {
+      plain = plain, try = try, T = T, bar = bar, ShowError = ShowError,
+      IS_DE = function() return IS_DE end, Forced = function() return FORCED end,
+      TipName = function() return (LaeuternHelferDB.autoRes and cache.res) and T.TIP_NAME_RES or T.TIP_NAME end,
+      NameClick = function(u) return NameClick(u) end, Suffix = Suffix,
+      MakeIcon = MakeIcon, DrawIcon = DrawIcon, ScanUnit = ScanUnit, cache = cache, SPELL = SPELL, TEX = TEX,
+      SetPending = function() LH.pending = true end,
+    })
+    if not okR then ShowError("Schlachtzug", errR) end
 
     for name, f in pairs({ Sperren = ApplyLock, Groesse = ApplyScale, Automatik = Sync, Optionen = RegisterBlizzOptions }) do
       local ok2, err2 = pcall(f)
@@ -1572,6 +1861,8 @@ LH:SetScript("OnEvent", function(self, event, ...)
       testMode = false
       pcall(ApplyVisibility)
     end
+    if ns.Raid.ready and ns.Raid.GetTest() then pcall(ns.Raid.SetTest, nil) end
+    if resBtn then resBtn:Hide() end -- Erlösung geht im Kampf nicht
   elseif event == "PLAYER_REGEN_ENABLED" then
     if self.pending then
       self.pending = nil
@@ -1582,8 +1873,13 @@ LH:SetScript("OnEvent", function(self, event, ...)
   elseif event == "SPELLS_CHANGED" or event == "LEARNED_SPELL_IN_TAB" or event == "PLAYER_LEVEL_UP" then
     local ok, err = pcall(Sync)
     if not ok then ShowError("Automatik", err) end
+  elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" then
+    -- Gruppe/Schlachtzug hat sich geaendert: passende Ansicht waehlen (im Kampf erst danach)
+    MarkAllDirty()
+    local ok, err = pcall(Sync)
+    if not ok then ShowError("Automatik", err) end
   else
-    -- Gruppe hat sich geaendert / Welt betreten
+    -- Welt betreten
     MarkAllDirty()
     if event == "PLAYER_ENTERING_WORLD" then pcall(Sync) end
   end
