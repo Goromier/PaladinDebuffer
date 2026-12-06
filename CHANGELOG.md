@@ -1,5 +1,8 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.1
+- **Neu: Fenster „Was ist neu“.** Erscheint nach einem Update beim Einloggen und zeigt die Neuerungen. „Schließen“ blendet es bis zum nächsten Login aus, „Nicht mehr anzeigen“ bis zum nächsten Update. Jederzeit wieder öffnen mit `/lh neu` (englisch `/lh new`).
+
 ## 1.2.0
 - **Neu: Schlachtzug für 10, 25 und 40 Spieler.** Kompakte Raid-Ansicht nur mit Name und den beiden Symbolen (Läutern / Segen der Freiheit) – ohne Lebensbalken, gedacht für Schadens-Paladine. Jede Gruppe einzeln verschiebbar, eigene Tank-Gruppe, schaltet automatisch zwischen Gruppe und Raid um. Test mit `/lh test 10`, `25` oder `40`.
 - **Neu: Klick auf Tote wirkt Erlösung.** Klick auf den Namen wählt Lebende als Ziel und belebt Tote wieder – ohne sie vorher anzuwählen (Gruppe und Raid). Abschaltbar unter „Wiederbeleben“.
