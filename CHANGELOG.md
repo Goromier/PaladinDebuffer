@@ -1,5 +1,12 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.0
+- **Neu: Schlachtzug für 10, 25 und 40 Spieler.** Kompakte Raid-Ansicht nur mit Name und den beiden Symbolen (Läutern / Segen der Freiheit) – ohne Lebensbalken, gedacht für Schadens-Paladine. Jede Gruppe einzeln verschiebbar, eigene Tank-Gruppe, schaltet automatisch zwischen Gruppe und Raid um. Test mit `/lh test 10`, `25` oder `40`.
+- **Neu: Klick auf Tote wirkt Erlösung.** Klick auf den Namen wählt Lebende als Ziel und belebt Tote wieder – ohne sie vorher anzuwählen (Gruppe und Raid). Abschaltbar unter „Wiederbeleben“.
+- **Neu: Knopf „Nächsten Toten wiederbeleben“.** Erscheint außerhalb des Kampfes, sobald jemand tot ist, und zielt automatisch auf den Nächsten. Verschiebbar, eigene Taste unter Tastaturbelegung > Läutern-Helfer.
+- **Neu: Sprache wählbar** (Automatisch / Deutsch / English) im Menü oder mit `/lh lang en`.
+- Menü in zwei Spalten, englischer Name im Addon jetzt einheitlich „Paladin Debuffer“.
+
 ## 1.1.3
 - **Behoben:** Gift, Krankheit und Magie wurden nicht erkannt, wenn WoW Forever die Debuff-Art auf Deutsch meldet (z. B. *Giftspucke*). Die Art wird jetzt auf Deutsch und Englisch erkannt.
 - **Behoben:** Die Ersatz-Abfrage „Was kann ich bannen?“ übersieht deutsche Debuff-Arten nicht mehr und greift auch, wenn die normale Liste nichts liefert.
