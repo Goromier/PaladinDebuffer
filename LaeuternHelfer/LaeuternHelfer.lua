@@ -8,7 +8,7 @@
 local ADDON, ns = ...
 local LH = CreateFrame("Frame", "LaeuternHelferCore")
 
-local VERSION = "1.2.0"
+local VERSION = "1.2.1"
 local DISCORD = "https://discord.gg/uEaAeNwx8R"
 
 -- Tastaturbelegung (Bindings.xml): naechsten Toten wiederbeleben
@@ -68,6 +68,16 @@ local T_DE = {
   DISCORD_MSG = "Hilfe, Bugs & Ideen auf Discord: ",
   DISCORD_NOTICE = "Hilfe, Bugs & Ideen auf unserem Discord: %s  (/lh discord)",
   DISCORD_POPUP = "Discord-Server |cff4fb3ffForever-Addons|r\nHilfe, Bugs & Ideen\n\nLink mit Strg+C kopieren und im Browser öffnen:",
+  WN_TITLE = "Was ist neu im Läutern-Helfer?", WN_CLOSE = "Schließen", WN_NEVER = "Nicht mehr anzeigen",
+  WN_HINT = "Jederzeit wieder öffnen mit /lh neu",
+  WN_TEXT = "|cffffd100Schlachtzug für 10, 25 und 40 Spieler|r\n"
+    .. "Kompakte Raid-Ansicht nur mit Name und Bann-Symbolen, ohne Lebensbalken. Jede Gruppe einzeln verschiebbar, eigene Tank-Gruppe. Ausprobieren mit /lh test 25.\n\n"
+    .. "|cffffd100Wiederbeleben per Klick|r\n"
+    .. "Klick auf einen Toten wirkt Erlösung, ohne ihn anzuwählen. Außerhalb des Kampfes erscheint der Knopf \"Nächsten Toten wiederbeleben\" (eigene Taste unter Tastaturbelegung).\n\n"
+    .. "|cffffd100Sprache wählbar|r\n"
+    .. "Deutsch oder English im Menü (/lh) oder mit /lh lang en, unabhängig vom Spiel-Client.\n\n"
+    .. "|cffffd100Dieses Fenster|r\n"
+    .. "Erscheint nach jedem Update mit den Neuerungen.",
 }
 local T_EN = {
   DRAG = "Paladin Debuffer – drag here  (/lh)", DRAGWARN = "Warning – drag here",
@@ -116,6 +126,16 @@ local T_EN = {
   DISCORD_MSG = "Help, bugs & ideas on Discord: ",
   DISCORD_NOTICE = "Help, bugs & ideas on our Discord: %s  (/lh discord)",
   DISCORD_POPUP = "Discord server |cff4fb3ffForever-Addons|r\nHelp, bugs & ideas\n\nCopy the link with Ctrl+C and open it in your browser:",
+  WN_TITLE = "What's new in Paladin Debuffer?", WN_CLOSE = "Close", WN_NEVER = "Don't show again",
+  WN_HINT = "Open it again anytime with /lh new",
+  WN_TEXT = "|cffffd100Raids of 10, 25 and 40 players|r\n"
+    .. "Compact raid view with just names and dispel icons, no health bars. Every group can be moved on its own, plus a separate tank group. Try it with /lh test 25.\n\n"
+    .. "|cffffd100Click to resurrect|r\n"
+    .. "Clicking a dead player casts Redemption without targeting. Out of combat, a \"Resurrect next dead player\" button appears (own key binding under Key Bindings).\n\n"
+    .. "|cffffd100Choose your language|r\n"
+    .. "English or Deutsch in the menu (/lh) or with /lh lang de, independent of your game client.\n\n"
+    .. "|cffffd100This window|r\n"
+    .. "Shows up after every update with the latest changes.",
 }
 
 -- NEU 1.2.0: Sprache waehlbar (Auto / Deutsch / English), wird beim Login angewendet
@@ -237,6 +257,95 @@ local function DiscordNotice()
   if not LaeuternHelferDB or LaeuternHelferDB.discordNotice == VERSION then return end
   LaeuternHelferDB.discordNotice = VERSION
   Print(T.DISCORD_NOTICE:format("|cff7289da" .. DISCORD .. "|r"))
+end
+
+------------------------------------------------------------
+-- NEU 1.2.1: "Was ist neu"-Fenster nach einem Update.
+-- Erscheint beim Einloggen, bis "Nicht mehr anzeigen" geklickt wird.
+-- Beim naechsten Update erscheint es wieder. /lh neu oeffnet es jederzeit.
+------------------------------------------------------------
+local whatsNew
+local function ShowWhatsNew()
+  if not whatsNew then
+    local f = CreateFrame("Frame", "LaeuternHelferWhatsNew", UIParent)
+    f:SetSize(460, 380)
+    f:SetPoint("CENTER", 0, 60)
+    f:SetFrameStrata("DIALOG")
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:SetClampedToScreen(true)
+    if UISpecialFrames then table.insert(UISpecialFrames, "LaeuternHelferWhatsNew") end
+
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.03, 0.03, 0.05, 0.94)
+    for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
+                         { "TOPLEFT", "BOTTOMLEFT", false }, { "TOPRIGHT", "BOTTOMRIGHT", false } }) do
+      local t = f:CreateTexture(nil, "BORDER")
+      t:SetPoint(e[1]); t:SetPoint(e[2])
+      if e[3] then t:SetHeight(1) else t:SetWidth(1) end
+      t:SetColorTexture(0.3, 0.6, 1, 0.8)
+    end
+
+    local title = CreateFrame("Frame", nil, f)
+    title:SetPoint("TOPLEFT")
+    title:SetPoint("TOPRIGHT")
+    title:SetHeight(28)
+    local ttex = title:CreateTexture(nil, "BACKGROUND")
+    ttex:SetAllPoints()
+    ttex:SetColorTexture(0.1, 0.3, 0.6, 0.95)
+    local tfs = title:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    tfs:SetPoint("LEFT", 12, 0)
+    tfs:SetText(T.WN_TITLE .. "  |cffaaaaaav" .. VERSION .. "|r")
+    title:EnableMouse(true)
+    title:RegisterForDrag("LeftButton")
+    title:SetScript("OnDragStart", function() f:StartMoving() end)
+    title:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+
+    local x = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    x:SetPoint("TOPRIGHT", 2, 2)
+
+    local body = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    body:SetPoint("TOPLEFT", 18, -42)
+    body:SetPoint("TOPRIGHT", -18, -42)
+    body:SetJustifyH("LEFT")
+    body:SetJustifyV("TOP")
+    body:SetSpacing(2)
+    body:SetText(T.WN_TEXT)
+
+    local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("BOTTOM", 0, 48)
+    hint:SetText(T.WN_HINT)
+
+    local close = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    close:SetSize(150, 24)
+    close:SetPoint("BOTTOMLEFT", 20, 16)
+    close:SetText(T.WN_CLOSE)
+    close:SetScript("OnClick", function() f:Hide() end)
+
+    local never = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    never:SetSize(190, 24)
+    never:SetPoint("BOTTOMRIGHT", -20, 16)
+    never:SetText(T.WN_NEVER)
+    never:SetScript("OnClick", function()
+      LaeuternHelferDB.whatsNewSeen = VERSION
+      f:Hide()
+    end)
+
+    -- Hoehe an den Text anpassen
+    local h = (body:GetStringHeight() or 260) + 42 + 80
+    f:SetHeight(math.max(260, math.min(560, h)))
+    whatsNew = f
+  end
+  whatsNew:Show()
+end
+
+local function WhatsNewOnLogin()
+  local db = LaeuternHelferDB
+  if not db or db.whatsNewSeen == VERSION then return end
+  if InCombatLockdown() then return end
+  local ok, err = pcall(ShowWhatsNew)
+  if not ok then Print("|cffff5555" .. tostring(err) .. "|r") end
 end
 
 -- Zauber im Zauberbuch? (gleiche Logik wie im Paladin-Helfer)
@@ -1652,6 +1761,7 @@ local function Help()
   Print("/lh debuffs  – zeigt, was auf dir erkannt wird (Fehlersuche)")
   Print("/lh reset  – Fenster zurück an die Standardposition")
   Print("/lh discord  – Link zu unserem Discord-Server (Hilfe, Bugs & Ideen)")
+  Print("/lh neu  – Fenster \"Was ist neu\" anzeigen")
   Print("Linksklick auf ein Symbol: Läutern bzw. Segen der Freiheit. Rechtsklick auf das Läutern-Symbol: Segen der Freiheit. Klick auf den Namen: als Ziel wählen, bei Toten Erlösung. Knopf „Wiederbeleben“ oder eigene Taste belebt den nächsten Toten.")
 end
 
@@ -1663,6 +1773,11 @@ SlashCmdList.LAEUTERNHELFER = function(msg)
   cmd = (cmd or ""):lower()
   -- Discord-Link funktioniert fuer alle Klassen
   if cmd == "discord" then ShowDiscord() return end
+  if cmd == "neu" or cmd == "new" or cmd == "news" or cmd == "whatsnew" then
+    local ok, err = pcall(ShowWhatsNew)
+    if not ok then Print("|cffff5555" .. tostring(err) .. "|r") end
+    return
+  end
   if not bar then Print(IS_DE and "Nur für Paladine aktiv." or "Only active for Paladins.") return end
 
   if cmd == "lang" or cmd == "sprache" or cmd == "language" then
@@ -1794,7 +1909,10 @@ LH:SetScript("OnEvent", function(self, event, ...)
   end
 
   if event == "PLAYER_LOGIN" then
+    -- Neu installiert (noch keine Einstellungen)? Dann kein "Was ist neu"-Fenster.
+    local freshInstall = (LaeuternHelferDB == nil)
     LaeuternHelferDB = LaeuternHelferDB or {}
+    if freshInstall then LaeuternHelferDB.whatsNewSeen = VERSION end
     for k, v in pairs(DEFAULTS) do
       if LaeuternHelferDB[k] == nil then LaeuternHelferDB[k] = v end
     end
@@ -1850,6 +1968,8 @@ LH:SetScript("OnEvent", function(self, event, ...)
     Print(T.LOADED)
     -- Einmaliger Discord-Hinweis nach einem Update
     if C_Timer and C_Timer.After then C_Timer.After(6, DiscordNotice) else DiscordNotice() end
+    -- NEU 1.2.1: "Was ist neu" nach einem Update
+    if C_Timer and C_Timer.After then C_Timer.After(3, WhatsNewOnLogin) else WhatsNewOnLogin() end
     return
   end
 
