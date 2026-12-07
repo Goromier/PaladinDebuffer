@@ -1,5 +1,22 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.2
+- **Neu: Segen-Anzeige** (wie im Paladin Healer, nur Gruppe). Neue Spalte „Segen“: leuchtet, wenn der passende Segen fehlt oder in unter einer Minute ausläuft. Linksklick wirkt ihn, Umschalt+Linksklick den großen Segen, Rechtsklick wählt einen anderen. Gemerkt wird pro Spieler der zuletzt von dir gewirkte Segen, sonst einer nach Klasse.
+- **Neu: Aura-Anzeige neben deinem Namen.** Zeigt deine aktive Paladin-Aura und leuchtet, wenn keine aktiv ist (z. B. nach dem Wiederbeleben). Linksklick wirkt die gewählte Aura, Rechtsklick wählt eine andere. Ist die Aura schon an, passiert beim Klick nichts, damit sie nicht versehentlich ausgeht.
+- Beides abschaltbar im Menü unter „Segen & Aura“.
+- **Bessere Erkennung von Fesseln und Verlangsamungen:** neue Erkennungswörter auf Deutsch und Englisch (z. B. „eingefroren“, „festgehalten“, „frozen in place“, „ensnared“). „Verlangsamt“/„slowed“ zählt nur, wenn es nicht um Angriffs- oder Zaubertempo geht – Donnerknall & Co. bekommen kein Freiheit-Symbol mehr.
+- **Erkannte Debuffs bleiben erkannt:** Das Addon merkt sich jeden Debuff über seine Kennnummer. Hält WoW Forever Name oder Art danach geheim (z. B. im Kampf), bleibt die Anzeige trotzdem bestehen.
+- **Eigene Liste mit Zauber-IDs:** `/lh liste add 12345` funktioniert jetzt auch mit IDs – unabhängig von der Spielsprache. Die Liste zeigt den Namen aus dem Spiel dazu.
+- **Boss-Debuffs zuerst:** In der großen Warnung stehen Debuffs von Bossen ganz oben und in Rot.
+- **Proc-Leuchtrahmen:** Symbole, die du jetzt bannen kannst, leuchten wie Zauber-Procs auf der Aktionsleiste (abschaltbar).
+- **Warnton je Art:** eigener Ton für Bannen, Freiheit (abschaltbar).
+- **Zuverlässigere Reichweite:** Verrät das Spiel die Zauber-Reichweite nicht, wird die Gruppen-Reichweite gefragt.
+- **Liste teilen:** `/lh liste export` zeigt die eigene Liste als eine Zeile zum Kopieren, `/lh liste import` fügt so eine Zeile ein – auch als Knöpfe im Menü.
+- **Debuff-Änderungen direkt auswerten:** Neue Debuffs werden schon beim Auftauchen eingeordnet und gemerkt (Idee aus WeakAuras).
+- **Neu fest eingebaut:** „Fest Frieren“ (gemeldet im Discord-Kanal #debuff-liste).
+- Fenster „Was ist neu“ mit Hinweis auf geheime Debuff-Werte, `/lh liste add Name` und den Discord-Kanal #debuff-liste.
+- `/lh debuffs` zeigt jetzt eine ausführliche Diagnose: Kampfstatus, welche Schnittstelle des Spiels wie viele Debuffs liefert und welche Werte geheim sind.
+
 ## 1.2.1
 - **Neu: Fenster „Was ist neu“.** Erscheint nach einem Update beim Einloggen und zeigt die Neuerungen. „Schließen“ blendet es bis zum nächsten Login aus, „Nicht mehr anzeigen“ bis zum nächsten Update. Jederzeit wieder öffnen mit `/lh neu` (englisch `/lh new`).
 
