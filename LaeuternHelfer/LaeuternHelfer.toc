@@ -3,7 +3,7 @@
 ## Notes: Shows when you, your party or your raid (up to 40) have Poison, Disease (Magic with Cleanse) or a movement impairing effect. Click the icon to cast Purify/Cleanse or Blessing of Freedom. Made for damage-dealing Paladins. Command: /lh
 ## Notes-deDE: Zeigt dir, deiner Gruppe und deinem Schlachtzug (bis 40), wann Gift, Krankheit (mit Reinigung des Glaubens auch Magie) oder eine Bewegungseinschränkung zu entfernen ist. Klick auf das Symbol wirkt Läutern bzw. Segen der Freiheit. Befehl: /lh
 ## Author: Goromier
-## Version: 1.2.2
+## Version: 1.2.3
 ## X-Curse-Project-ID: 1833275
 ## SavedVariablesPerCharacter: LaeuternHelferDB
 
