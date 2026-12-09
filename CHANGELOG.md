@@ -1,5 +1,11 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.3
+- **Behoben: Segen und Aura im Kampf.** WoW Forever liefert Buffs im (Boss-)Kampf oft nicht oder nur teilweise. Statt „fehlt“ bleibt jetzt der letzte bekannte Stand stehen (Segen bis zur gemerkten Restzeit), nach dem Kampf wird neu gelesen.
+- **Symbol-Gedächtnis:** Einmal erkannte Debuffs werden zusätzlich an ihrem Symbol wiedererkannt, wenn das Spiel im Kampf Name und ID geheim hält.
+- **Behoben:** Die englischen Spaltenköpfe (Purify / Freedom / Blessing) überlappen nicht mehr.
+- `/lh debuffs` zeigt jetzt auch Symbol und Kampfstatus.
+
 ## 1.2.2
 - **Neu: Segen-Anzeige** (wie im Paladin Healer, nur Gruppe). Neue Spalte „Segen“: leuchtet, wenn der passende Segen fehlt oder in unter einer Minute ausläuft. Linksklick wirkt ihn, Umschalt+Linksklick den großen Segen, Rechtsklick wählt einen anderen. Gemerkt wird pro Spieler der zuletzt von dir gewirkte Segen, sonst einer nach Klasse.
 - **Neu: Aura-Anzeige neben deinem Namen.** Zeigt deine aktive Paladin-Aura und leuchtet, wenn keine aktiv ist (z. B. nach dem Wiederbeleben). Linksklick wirkt die gewählte Aura, Rechtsklick wählt eine andere. Ist die Aura schon an, passiert beim Klick nichts, damit sie nicht versehentlich ausgeht.
