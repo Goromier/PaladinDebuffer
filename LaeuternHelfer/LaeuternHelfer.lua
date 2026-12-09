@@ -8,7 +8,7 @@
 local ADDON, ns = ...
 local LH = CreateFrame("Frame", "LaeuternHelferCore")
 
-local VERSION = "1.2.2"
+local VERSION = "1.2.3"
 local DISCORD = "https://discord.gg/uEaAeNwx8R"
 
 -- Tastaturbelegung (Bindings.xml): naechsten Toten wiederbeleben
@@ -83,7 +83,9 @@ local T_DE = {
   DISCORD_POPUP = "Discord-Server |cff4fb3ffForever-Addons|r\nHilfe, Bugs & Ideen\n\nLink mit Strg+C kopieren und im Browser öffnen:",
   WN_TITLE = "Was ist neu im Läutern-Helfer?", WN_CLOSE = "Schließen", WN_NEVER = "Nicht mehr anzeigen",
   WN_HINT = "Jederzeit wieder öffnen mit /lh neu",
-  WN_TEXT = "|cffffd100Neu: Segen- und Aura-Anzeige|r\n"
+  WN_TEXT = "|cffffd100Behoben in 1.2.3|r\n"
+    .. "Segen- und Aura-Anzeige meldeten im Kampf fälschlich „fehlt“, weil das Spiel Buffs im Kampf oft geheim hält. Jetzt bleibt der letzte bekannte Stand stehen (auch im Bosskampf), und nach dem Kampf wird neu geprüft. Debuffs werden zusätzlich an ihrem Symbol wiedererkannt, wenn das Spiel im Kampf Name und ID geheim hält.\n\n"
+    .. "|cffffd100Neu: Segen- und Aura-Anzeige|r\n"
     .. "Rechts zeigt ein Symbol den passenden Segen für jede Person. Es leuchtet, wenn er fehlt oder bald ausläuft. Linksklick wirkt ihn, Umschalt+Linksklick den großen Segen, Rechtsklick wählt einen anderen. Neben deinem Namen zeigt ein kleines Symbol deine Aura und leuchtet, wenn keine aktiv ist (Rechtsklick wählt die Aura).\n\n"
     .. "|cffffd100Bessere Erkennung von Fesseln|r\n"
     .. "Mehr Fesseln und Verlangsamungen mit eigenen Namen werden erkannt, z. B. Fest Frieren. Angriffs- und Zauberverlangsamungen (Donnerknall) bekommen kein Freiheit-Symbol mehr. Einmal erkannte Debuffs bleiben erkannt, auch wenn das Spiel sie danach geheim hält.\n\n"
@@ -156,7 +158,9 @@ local T_EN = {
   DISCORD_POPUP = "Discord server |cff4fb3ffForever-Addons|r\nHelp, bugs & ideas\n\nCopy the link with Ctrl+C and open it in your browser:",
   WN_TITLE = "What's new in Paladin Debuffer?", WN_CLOSE = "Close", WN_NEVER = "Don't show again",
   WN_HINT = "Open it again anytime with /lh new",
-  WN_TEXT = "|cffffd100New: Blessing and aura tracker|r\n"
+  WN_TEXT = "|cffffd100Fixed in 1.2.3|r\n"
+    .. "The blessing and aura tracker wrongly showed \"missing\" in combat because the game often hides buffs during combat. It now keeps the last known state (also in boss fights) and checks again after combat. Debuffs are also recognized by their icon when the game hides name and ID in combat. Column headers fit again in English.\n\n"
+    .. "|cffffd100New: Blessing and aura tracker|r\n"
     .. "An icon on the right shows the right blessing for each player. It lights up when the blessing is missing or about to expire. Left-click casts it, Shift+left-click the Greater Blessing, right-click picks another one. A small icon next to your name shows your aura and lights up when none is active (right-click picks the aura).\n\n"
     .. "|cffffd100Better detection of roots and slows|r\n"
     .. "More roots and slows with unique names are detected now, e.g. Fest Frieren. Attack and casting speed slows (Thunder Clap) no longer show a Freedom icon. Once detected, a debuff stays detected even if the game hides it afterwards.\n\n"
@@ -711,7 +715,17 @@ local classCache = {}
 local NEG_RETRY = 2
 
 -- Liefert: Art ("Poison"/"Disease"/"Magic"/nil), bewegungseinschraenkend?, Name
-local function ClassifyRaw(unit, i, a, filter)
+-- NEU: Symbol-Gedaechtnis. Was ausserhalb des Kampfes erkannt wurde, wird
+-- mit seinem Symbol gemerkt (dauerhaft). Haelt das Spiel im Kampf Name und
+-- Zauber-ID geheim, das Symbol aber nicht, wird der Debuff daran erkannt.
+local function IconMem()
+  local db = LaeuternHelferDB
+  if type(db) ~= "table" then return nil end
+  if type(db.iconMem) ~= "table" then db.iconMem = {} end
+  return db.iconMem
+end
+
+local function ClassifyRawInner(unit, i, a, filter)
   local t = NormType(plain(a.dispelName))
   local n = plain(a.name)
   if type(n) ~= "string" then n = nil end
@@ -739,6 +753,27 @@ local function ClassifyRaw(unit, i, a, filter)
     end
   end
   return t or c.t, move or c.move, n
+end
+
+local function ClassifyRaw(unit, i, a, filter)
+  local t, mv, n = ClassifyRawInner(unit, i, a, filter)
+  local icon = plain(a.icon)
+  if type(icon) ~= "number" and type(icon) ~= "string" then return t, mv, n end
+  local mem = IconMem()
+  if not mem then return t, mv, n end
+  local nameKnown = type(plain(a.name)) == "string" or type(plain(a.spellId)) == "number"
+  if nameKnown then
+    if t or mv then
+      local e = mem[icon]
+      if not e or e.t ~= t or e.mv ~= (mv and true or false) then
+        mem[icon] = { t = t, mv = mv and true or false }
+      end
+    end
+  elseif not (t or mv) then
+    local e = mem[icon]
+    if e then return e.t, e.mv, n end
+  end
+  return t, mv, n
 end
 
 -- NEU: Gedaechtnis pro Aura-Kennnummer (auraInstanceID). Was einmal lesbar
@@ -1045,6 +1080,9 @@ local function ScanBless(u)
     end
   end
   if secret and not next(found) then return nil end
+  -- FIX 1.4.7: Im Kampf liefert WoW Forever die Buffs oft gar nicht. Dann
+  -- nicht "fehlt" melden, sondern den letzten lesbaren Stand behalten.
+  if not next(found) and InCombatLockdown() then return nil end
   return found
 end
 
@@ -1268,6 +1306,8 @@ local function ScanAura()
     end
   end
   if secret then return nil end
+  -- FIX 1.4.7: im Kampf keine Aura gefunden = vermutlich nur nicht lesbar
+  if InCombatLockdown() then return nil end
   return { active = nil }
 end
 
@@ -1390,16 +1430,32 @@ local function DrawAura(b)
   return true
 end
 
+-- FIX 1.4.7: Im (Boss-)Kampf liefert WoW Forever oft nur einen Teil der Buffs.
+-- Dann gilt: Was vorher da war, bleibt bis zum gemerkten Ablauf stehen.
+local function MergeBless(old, new, u)
+  if type(new) ~= "table" or type(old) ~= "table" or not InCombatLockdown() then return new end
+  if plain(try(UnitIsDeadOrGhost, u)) then return new end
+  local now = GetTime()
+  for k, e in pairs(old) do
+    if new[k] == nil and (e.ex == nil or e.ex > now) then new[k] = e end
+  end
+  return new
+end
+
 local function ScanBlessAndAura(u)
   local db = LaeuternHelferDB
   if db.blessEnabled then
     local ok, res = pcall(ScanBless, u)
     if ok then
-      if res then blessState[u] = res elseif blessState[u] == nil then blessState[u] = false end
+      if res then blessState[u] = MergeBless(blessState[u], res, u) elseif blessState[u] == nil then blessState[u] = false end
     end
   end
   if u == "player" and db.auraEnabled then
     local ok, res = pcall(ScanAura)
+    if ok and res and not res.active and InCombatLockdown() and auraState and auraState.active
+       and not plain(try(UnitIsDeadOrGhost, "player")) then
+      res = nil -- im Kampf keine Aura gefunden: letzten Stand behalten
+    end
     if ok then
       if res then
         auraState = res
@@ -1462,6 +1518,12 @@ local function Build()
   bar.h3 = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   bar.h3:SetPoint("CENTER", bar, "TOPLEFT", x2 + ICON + PAD, -HEADER_H / 2)
   bar.h3:SetText(T.COL_BLESS)
+  -- FIX 1.2.3: Spaltenkoepfe passen in ihre Spalte (englisch waren sie zu breit)
+  for _, h in ipairs({ h1, h2, bar.h3 }) do
+    pcall(h.SetFont, h, STANDARD_TEXT_FONT, 9, "")
+    h:SetWidth(ICON + PAD - 1)
+    h:SetWordWrap(false)
+  end
 
   -- Eine Zeile je Person: Name (Klick = Ziel), Laeutern-Symbol, Freiheit-Symbol
   for i, unit in ipairs(UNITS) do
@@ -2668,10 +2730,12 @@ SlashCmdList.LAEUTERNHELFER = function(msg)
       if not a then break end
       any = true
       local t, mv, n = Classify("player", i, a, "HARMFUL")
-      Print(("%d: %s | Art=%s | ID=%s | Bewegung=%s"):format(i, tostring(n or "geheim"), tostring(t or "-"),
-        tostring(plain(a.spellId) or "geheim"), tostring(mv and true or false)))
+      local ic = plain(a.icon)
+      Print(("%d: %s | Art=%s | ID=%s | Symbol=%s | Bewegung=%s"):format(i, tostring(n or "geheim"), tostring(t or "-"),
+        tostring(plain(a.spellId) or "geheim"), tostring(ic or "geheim"), tostring(mv and true or false)))
     end
     if not any then Print(IS_DE and "Keine Debuffs auf dir." or "No debuffs on you.") end
+    Print("Im Kampf: " .. tostring(InCombatLockdown() and true or false))
     local lc = LossOfControlMove()
     Print("Kontrollverlust (Wurzel/Verlangsamung): " .. tostring(lc and (lc.name or "ja") or "nein"))
     Print("Bannzauber: " .. tostring(cache.disp) .. " | Segen der Freiheit gelernt: " .. tostring(cache.freedom))
@@ -2814,6 +2878,8 @@ LH:SetScript("OnEvent", function(self, event, ...)
     if ns.Raid.ready and ns.Raid.GetTest() then pcall(ns.Raid.SetTest, nil) end
     if resBtn then resBtn:Hide() end -- Erlösung geht im Kampf nicht
   elseif event == "PLAYER_REGEN_ENABLED" then
+    -- FIX: nach dem Kampf Segen und Aura neu lesen
+    for _, u in ipairs(UNITS) do dirty[u] = true end
     if self.pending then
       self.pending = nil
       pcall(ApplyScale)
