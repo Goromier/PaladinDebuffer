@@ -69,4 +69,4 @@ Shows when you or your party have Poison, Disease (Magic with Cleanse) or a move
 
 Autor: Goromier · Lizenz: MIT (siehe `LICENSE`)
 
-Weitere Addons von uns: [BeuteBuch](https://github.com/Goromier/BeuteBuch) · [Paladin Healer](https://github.com/Goromier/PaladinHealer)
+Weitere Addons von uns: [BeuteBuch](https://github.com/Goromier/BeuteBuch) · [Paladin Healer](https://github.com/Goromier/PaladinHealer) · [Paladin Seals](https://github.com/Goromier/PaladinSeals) (Siegel-Helfer)
