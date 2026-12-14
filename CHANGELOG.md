@@ -1,5 +1,11 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.5
+- **Behoben: Krankheiten (und andere bannbare Debuffs) bei Gruppenmitgliedern im Kampf wurden nicht angezeigt.** Liefert das Spiel im Kampf über die normale Abfrage nichts, fragt das Addon jetzt zusätzlich die Liste der bannbaren Debuffs über ihre Kennnummern ab. Diese Liste hält WoW Forever nicht geheim.
+
+## 1.2.4
+- **Neu fest eingebaut** (gemeldet von Spielern): Blutblütengift (Zauber-ID 14110, Gift) und Wucherwurzeln der Blutblütenfalle (Zauber-ID 11922, Magie, bewegungsunfähig) aus Un'Goro. Beide werden über ihre ID auch dann richtig eingeordnet, wenn das Spiel die Art nicht meldet.
+
 ## 1.2.3
 - **Behoben: Segen und Aura im Kampf.** WoW Forever liefert Buffs im (Boss-)Kampf oft nicht oder nur teilweise. Statt „fehlt“ bleibt jetzt der letzte bekannte Stand stehen (Segen bis zur gemerkten Restzeit), nach dem Kampf wird neu gelesen.
 - **Symbol-Gedächtnis:** Einmal erkannte Debuffs werden zusätzlich an ihrem Symbol wiedererkannt, wenn das Spiel im Kampf Name und ID geheim hält.

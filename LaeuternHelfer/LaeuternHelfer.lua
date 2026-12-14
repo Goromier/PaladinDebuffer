@@ -8,7 +8,7 @@
 local ADDON, ns = ...
 local LH = CreateFrame("Frame", "LaeuternHelferCore")
 
-local VERSION = "1.2.3"
+local VERSION = "1.2.5"
 local DISCORD = "https://discord.gg/uEaAeNwx8R"
 
 -- Tastaturbelegung (Bindings.xml): naechsten Toten wiederbeleben
@@ -83,7 +83,9 @@ local T_DE = {
   DISCORD_POPUP = "Discord-Server |cff4fb3ffForever-Addons|r\nHilfe, Bugs & Ideen\n\nLink mit Strg+C kopieren und im Browser öffnen:",
   WN_TITLE = "Was ist neu im Läutern-Helfer?", WN_CLOSE = "Schließen", WN_NEVER = "Nicht mehr anzeigen",
   WN_HINT = "Jederzeit wieder öffnen mit /lh neu",
-  WN_TEXT = "|cffffd100Behoben in 1.2.3|r\n"
+  WN_TEXT = "|cffffd100Neu in 1.2.4|r\n"
+    .. "Fest eingebaut (gemeldet von Spielern): Blutblütengift (Gift) und Wucherwurzeln der Blutblütenfalle (Magie, bewegungsunfähig) aus Un'Goro.\n\n"
+    .. "|cffffd100Behoben in 1.2.3|r\n"
     .. "Segen- und Aura-Anzeige meldeten im Kampf fälschlich „fehlt“, weil das Spiel Buffs im Kampf oft geheim hält. Jetzt bleibt der letzte bekannte Stand stehen (auch im Bosskampf), und nach dem Kampf wird neu geprüft. Debuffs werden zusätzlich an ihrem Symbol wiedererkannt, wenn das Spiel im Kampf Name und ID geheim hält.\n\n"
     .. "|cffffd100Neu: Segen- und Aura-Anzeige|r\n"
     .. "Rechts zeigt ein Symbol den passenden Segen für jede Person. Es leuchtet, wenn er fehlt oder bald ausläuft. Linksklick wirkt ihn, Umschalt+Linksklick den großen Segen, Rechtsklick wählt einen anderen. Neben deinem Namen zeigt ein kleines Symbol deine Aura und leuchtet, wenn keine aktiv ist (Rechtsklick wählt die Aura).\n\n"
@@ -158,7 +160,9 @@ local T_EN = {
   DISCORD_POPUP = "Discord server |cff4fb3ffForever-Addons|r\nHelp, bugs & ideas\n\nCopy the link with Ctrl+C and open it in your browser:",
   WN_TITLE = "What's new in Paladin Debuffer?", WN_CLOSE = "Close", WN_NEVER = "Don't show again",
   WN_HINT = "Open it again anytime with /lh new",
-  WN_TEXT = "|cffffd100Fixed in 1.2.3|r\n"
+  WN_TEXT = "|cffffd100New in 1.2.4|r\n"
+    .. "Built in (reported by players): Bloodpetal Poison (poison) and the Bloodpetal Trapper's Entangling Roots (magic, rooted) from Un'Goro.\n\n"
+    .. "|cffffd100Fixed in 1.2.3|r\n"
     .. "The blessing and aura tracker wrongly showed \"missing\" in combat because the game often hides buffs during combat. It now keeps the last known state (also in boss fights) and checks again after combat. Debuffs are also recognized by their icon when the game hides name and ID in combat. Column headers fit again in English.\n\n"
     .. "|cffffd100New: Blessing and aura tracker|r\n"
     .. "An icon on the right shows the right blessing for each player. It lights up when the blessing is missing or about to expire. Left-click casts it, Shift+left-click the Greater Blessing, right-click picks another one. A small icon next to your name shows your aura and lights up when none is active (right-click picks the aura).\n\n"
@@ -514,7 +518,33 @@ local MOVE_IDS = {
   4962,   -- Umhuellendes Gespinst
   31589,  -- Verlangsamen
   45524,  -- Eisige Ketten
+  -- Gemeldet von Spielern (Discord #debuff-liste)
+  11922,  -- Wucherwurzeln (Blutbluetenfalle, Un'Goro)
 }
+
+-- NEU: Art fest eingebauter Debuffs (falls das Spiel sie nicht oder geheim meldet)
+local KNOWN_TYPE_IDS = {
+  [14110] = "Poison", -- Blutbluetengift (Blutbluetenfalle / -schinder, Un'Goro)
+  [11922] = "Magic",  -- Wucherwurzeln (Blutbluetenfalle)
+}
+local KNOWN_TYPE_FALLBACK = {
+  ["blutblütengift"] = "Poison", ["bloodpetal poison"] = "Poison",
+}
+local KNOWN_TYPE_NAMES
+local function KnownType(id, n)
+  if id and KNOWN_TYPE_IDS[id] then return KNOWN_TYPE_IDS[id] end
+  if not n then return nil end
+  if not KNOWN_TYPE_NAMES then
+    KNOWN_TYPE_NAMES = {}
+    for k, v in pairs(KNOWN_TYPE_FALLBACK) do KNOWN_TYPE_NAMES[k] = v end
+    for kid, v in pairs(KNOWN_TYPE_IDS) do
+      local nm = SpellNameByID(kid)
+      -- Wucherwurzeln heisst wie der Druiden-Zauber (auch Magie) – passt
+      if nm then KNOWN_TYPE_NAMES[nm:lower()] = v end
+    end
+  end
+  return KNOWN_TYPE_NAMES[n:lower()]
+end
 
 -- Ersatznamen, falls das Spiel einen Namen nicht liefert
 local MOVE_FALLBACK = {
@@ -732,6 +762,7 @@ local function ClassifyRawInner(unit, i, a, filter)
   local id = plain(a.spellId)
   if type(id) ~= "number" then id = nil end
 
+  if not t then t = KnownType(id, n) end
   local move = (n and MOVE[n:lower()]) or (id and MOVE_ID[id]) or false
   if t and move then return t, true, n end
 
@@ -896,6 +927,34 @@ local function ScanUnit(unit)
         if not st.disp then
           st.disp = { aura = a, kind = t or "?", index = i, filter = "HARMFUL|RAID" }
         end
+      end
+    end
+  end
+
+  -- FIX 1.2.5: Gruppe im Kampf. Liefert die Index-Abfrage
+  -- nichts, das Spiel nach den Kennnummern bannbarer Debuffs fragen (diese
+  -- Liste ist nicht geheim). RAID = was DU bannen kannst;
+  -- RAID_PLAYER_DISPELLABLE als Ersatz, dann aber ohne Fluch.
+  if wantDisp and not st.disp and CUA and CUA.GetUnitAuraInstanceIDs then
+    for _, f in ipairs({ "HARMFUL|RAID", "HARMFUL|RAID_PLAYER_DISPELLABLE" }) do
+      local ok, ids = pcall(CUA.GetUnitAuraInstanceIDs, unit, f)
+      if ok and type(ids) == "table" then
+        for _, iid in ipairs(ids) do
+          local pid = plain(iid)
+          local a
+          if pid and CUA.GetAuraDataByAuraInstanceID then
+            local okA, ad = pcall(CUA.GetAuraDataByAuraInstanceID, unit, pid)
+            if okA and type(ad) == "table" then a = ad end
+          end
+          a = a or { auraInstanceID = pid }
+          local t = NormType(plain(a.dispelName))
+          if not t then t = (Classify(unit, 0, a, f)) end
+          if t ~= "Curse" and (not t or DispAllowed(t)) then
+            st.dispCount = (st.dispCount or 0) + 1
+            if not st.disp then st.disp = { aura = a, kind = t or "?", filter = f } end
+          end
+        end
+        if st.disp then break end
       end
     end
   end
