@@ -8,7 +8,7 @@
 local ADDON, ns = ...
 local LH = CreateFrame("Frame", "LaeuternHelferCore")
 
-local VERSION = "1.2.6"
+local VERSION = "1.2.7"
 local DISCORD = "https://discord.gg/uEaAeNwx8R"
 
 -- Tastaturbelegung (Bindings.xml): naechsten Toten wiederbeleben
@@ -47,6 +47,7 @@ local T_DE = {
   O_showParty = "Gruppenmitglieder anzeigen",
   O_hideEmpty = "Leere Symbole ganz ausblenden (statt abdunkeln)",
   O_tooltip = "Tooltip beim Drüberfahren",
+  O_hideHeaderSolo = "Kopfleiste ausblenden, wenn ich in keiner Gruppe bin",
   O_poison = "Gift (Läutern)",
   O_disease = "Krankheit (Läutern)",
   O_magic = "Magie (nur mit Reinigung des Glaubens)",
@@ -83,7 +84,9 @@ local T_DE = {
   DISCORD_POPUP = "Discord-Server |cff4fb3ffForever-Addons|r\nHilfe, Bugs & Ideen\n\nLink mit Strg+C kopieren und im Browser öffnen:",
   WN_TITLE = "Was ist neu im Läutern-Helfer?", WN_CLOSE = "Schließen", WN_NEVER = "Nicht mehr anzeigen",
   WN_HINT = "Jederzeit wieder öffnen mit /lh neu",
-  WN_TEXT = "|cffffd100Neu in 1.2.6: Bannbare Debuffs im Kampf|r\n"
+  WN_TEXT = "|cffffd100Neu in 1.2.7: Kopfleiste ohne Gruppe ausgeblendet|r\n"
+    .. "Bist du in keiner Gruppe, verschwinden der blaue Verschiebe-Balken und die Spaltenköpfe. Deine eigene Zeile bleibt. Zum Verschieben ohne Gruppe /lh test benutzen. Abschaltbar im Menü unter „Anzeige“.\n\n"
+    .. "|cffffd100Neu in 1.2.6: Bannbare Debuffs im Kampf|r\n"
     .. "WoW Forever lässt Addons im Kampf keine Debuffs mehr lesen. Jetzt zeigt das Spiel sie selbst auf dem Läutern-Symbol an: Debuff-Symbol mit Restzeit und farbigem Rahmen (Gift grün, Krankheit braun, Magie blau). Ein Klick bannt wie gewohnt. Debuffs, die das Addon außerhalb des Kampfes gesehen hat, erkennt es im Kampf zusätzlich am Namen – dann kommen auch Warnung und Warnton.\n\n"
     .. "|cffffd100Neu in 1.2.4|r\n"
     .. "Fest eingebaut (gemeldet von Spielern): Blutblütengift (Gift) und Wucherwurzeln der Blutblütenfalle (Magie, bewegungsunfähig) aus Un'Goro.\n\n"
@@ -126,6 +129,7 @@ local T_EN = {
   O_showParty = "Show party members",
   O_hideEmpty = "Hide empty icons completely (instead of dimming)",
   O_tooltip = "Tooltip on mouseover",
+  O_hideHeaderSolo = "Hide the header bar when I'm not in a group",
   O_poison = "Poison (Purify)",
   O_disease = "Disease (Purify)",
   O_magic = "Magic (Cleanse only)",
@@ -162,7 +166,9 @@ local T_EN = {
   DISCORD_POPUP = "Discord server |cff4fb3ffForever-Addons|r\nHelp, bugs & ideas\n\nCopy the link with Ctrl+C and open it in your browser:",
   WN_TITLE = "What's new in Paladin Debuffer?", WN_CLOSE = "Close", WN_NEVER = "Don't show again",
   WN_HINT = "Open it again anytime with /lh new",
-  WN_TEXT = "|cffffd100New in 1.2.6: dispellable debuffs in combat|r\n"
+  WN_TEXT = "|cffffd100New in 1.2.7: header bar hidden when solo|r\n"
+    .. "When you're not in a group, the blue drag bar and the column headers are hidden. Your own row stays. To move the window while solo, use /lh test. You can turn this off in the menu under \"Display\".\n\n"
+    .. "|cffffd100New in 1.2.6: dispellable debuffs in combat|r\n"
     .. "WoW Forever no longer lets addons read debuffs in combat. Now the game itself shows them on the Purify icon: debuff icon with remaining time and a colored border (poison green, disease brown, magic blue). Clicking dispels as usual. Debuffs the addon has seen out of combat are also recognized by name in combat, so warnings and sounds work for them too.\n\n"
     .. "|cffffd100New in 1.2.4|r\n"
     .. "Built in (reported by players): Bloodpetal Poison (poison) and the Bloodpetal Trapper's Entangling Roots (magic, rooted) from Un'Goro.\n\n"
@@ -197,7 +203,7 @@ ApplyLanguage("auto")
 ------------------------------------------------------------
 local DEFAULTS = {
   scale = 1.0, locked = false,
-  showSelf = true, showParty = true, hideEmpty = false, tooltip = true,
+  showSelf = true, showParty = true, hideEmpty = false, tooltip = true, hideHeaderSolo = true,
   poison = true, disease = true, magic = true, useCleanse = true, move = true,
   warn = true, sound = true, soundByType = true, procGlow = true, blessEnabled = true, auraEnabled = true,
   raidMode = "auto", raidTanks = true, autoRes = true, resButton = true, lang = "auto",
@@ -1823,9 +1829,11 @@ local function Build()
   local h1 = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   h1:SetPoint("CENTER", bar, "TOPLEFT", x1, -HEADER_H / 2)
   h1:SetText(T.COL_DISP)
+  bar.h1 = h1
   local h2 = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   h2:SetPoint("CENTER", bar, "TOPLEFT", x2, -HEADER_H / 2)
   h2:SetText(T.COL_MOVE)
+  bar.h2 = h2
   bar.hdrBg = hdrBg
   bar.h3 = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   bar.h3:SetPoint("CENTER", bar, "TOPLEFT", x2 + ICON + PAD, -HEADER_H / 2)
@@ -2111,6 +2119,31 @@ end
 
 -- Zeilen ein-/ausblenden. Gruppenmitglieder erscheinen und verschwinden
 -- automatisch (auch im Kampf), sobald sie der Gruppe beitreten/sie verlassen.
+-- NEU 1.2.7: Ohne Gruppe Kopfleiste (Verschiebe-Balken + Spaltenkoepfe) ausblenden.
+-- Nur unsichere Texturen/Frames, darum auch im Kampf erlaubt.
+local function IsGrouped()
+  if IsInGroup then
+    local ok, v = pcall(IsInGroup)
+    if ok and plain(v) then return true end
+  end
+  local n = plain(try(GetNumGroupMembers)) or 0
+  if type(n) == "number" and n > 0 then return true end
+  n = plain(try(GetNumPartyMembers)) or 0
+  if type(n) == "number" and n > 0 then return true end
+  return UnitExists("party1") and true or false
+end
+
+local function ApplyHeader()
+  if not bar then return end
+  local db = LaeuternHelferDB
+  local solo = db.hideHeaderSolo and not testMode and not IsGrouped()
+  bar.hdrBg:SetShown(not solo)
+  bar.h1:SetShown(not solo)
+  bar.h2:SetShown(not solo)
+  bar.h3:SetShown(db.blessEnabled and not solo)
+  handle:SetShown(not db.locked and not solo)
+end
+
 local function ApplyVisibility()
   if InCombatLockdown() then LH.pending = true return end
   local db = LaeuternHelferDB
@@ -2119,7 +2152,7 @@ local function ApplyVisibility()
   local w = db.blessEnabled and (ROW_W + ICON + PAD) or ROW_W
   bar:SetWidth(w)
   bar.hdrBg:SetWidth(w)
-  bar.h3:SetShown(db.blessEnabled)
+  ApplyHeader()
   for _, r in ipairs(rows) do
     r:SetWidth(w)
     r.bless:SetShown(db.blessEnabled)
@@ -2152,7 +2185,7 @@ end
 
 local function ApplyLock()
   local locked = LaeuternHelferDB.locked
-  if locked then handle:Hide() else handle:Show() end
+  ApplyHeader()
   warnFrame:EnableMouse(not locked)
   warnFrame.hint:SetShown(not locked)
   warnFrame.bg:SetShown(not locked)
@@ -2174,6 +2207,7 @@ end
 
 local function SetTestMode(on)
   testMode = on and true or false
+  pcall(ApplyHeader)
   local ok, err = pcall(ApplyVisibility)
   if not ok then ShowError("Testmodus", err) end
   Print(testMode and T.TEST_MSG_ON or T.TEST_MSG_OFF)
@@ -2634,6 +2668,7 @@ local function BuildOptions()
   Check("showParty", ApplyVisibility)
   Check("hideEmpty")
   Check("tooltip")
+  Check("hideHeaderSolo", function() ApplyHeader() end)
 
   -- Groesse
   y = y - 4
@@ -3189,6 +3224,7 @@ LH:SetScript("OnEvent", function(self, event, ...)
     -- Kampf beginnt: Testmodus beenden, solange es noch erlaubt ist
     if testMode then
       testMode = false
+      pcall(ApplyHeader)
       pcall(ApplyVisibility)
     end
     if ns.Raid.ready and ns.Raid.GetTest() then pcall(ns.Raid.SetTest, nil) end
@@ -3207,12 +3243,14 @@ LH:SetScript("OnEvent", function(self, event, ...)
     if not ok then ShowError("Automatik", err) end
   elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" then
     -- Gruppe/Schlachtzug hat sich geaendert: passende Ansicht waehlen (im Kampf erst danach)
+    pcall(ApplyHeader) -- NEU 1.2.7: geht auch im Kampf
     MarkAllDirty()
     local ok, err = pcall(Sync)
     if not ok then ShowError("Automatik", err) end
   else
     -- Welt betreten
     MarkAllDirty()
+    pcall(ApplyHeader)
     if event == "PLAYER_ENTERING_WORLD" then pcall(Sync) end
   end
 end)

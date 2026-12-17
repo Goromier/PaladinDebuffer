@@ -17,6 +17,7 @@ Zeigt dir sofort, wenn du oder deine Gruppe **Gift**, eine **Krankheit** (mit Re
 - **Farbige Rahmen** je Debuff-Art (Gift, Krankheit, Magie, Bewegung)
 - **Hinweise** bei zu großer Entfernung (rot), Abklingzeit (gelb) und zu wenig Mana (bläulich)
 - **Bewegungs-Debuffs:** eingebaute Liste mit über 30 Effekten, Erkennung über den Tooltip-Text und – für dich selbst – über die Kontrollverlust-Anzeige des Spiels; eigene Einträge per `/lh liste add Name`
+- **Ohne Gruppe aufgeräumt:** Bist du in keiner Gruppe, werden Verschiebe-Balken und Spaltenköpfe ausgeblendet (abschaltbar im Menü unter „Anzeige“)
 - **Testmodus** mit Beispiel-Debuffs zum Platzieren und Ausprobieren
 - **Deutsch und Englisch** – Zaubernamen passen sich automatisch der Spielsprache an
 

@@ -1,5 +1,10 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.7
+- **Neu: Kopfleiste ohne Gruppe ausblenden** (Wunsch aus einer CurseForge-Rezension). Bist du in keiner Gruppe, verschwinden der blaue Verschiebe-Balken und die Spaltenköpfe (Läutern / Freiheit / Segen). Deine eigene Zeile bleibt sichtbar. Sobald du einer Gruppe beitrittst, ist die Leiste wieder da, auch mitten im Kampf.
+- Standardmäßig an, abschaltbar im Menü unter „Anzeige“ („Kopfleiste ausblenden, wenn ich in keiner Gruppe bin“).
+- Ohne Gruppe verschieben: `/lh test` zeigt die Leiste vorübergehend wieder an.
+
 ## 1.2.6
 - **Behoben: Bannbare Debuffs im Kampf.** WoW Forever lässt Addons im Kampf keine Debuffs mehr lesen („Auras cannot be accessed when secret“), auch nicht über die Kennnummern. Der Fix aus 1.2.5 konnte darum im Kampf nicht greifen. Jetzt zeigt das Spiel die bannbaren Debuffs selbst an: Auf jedem Läutern-Symbol (Gruppe und Raid) liegt ein Aura-Container des Spiels mit Debuff-Symbol, Restzeit und farbigem Rahmen je Art (Gift grün, Krankheit braun, Magie blau). Ein Klick bannt wie gewohnt.
 - Zusätzlich merkt sich das Addon jeden bannbaren Debuff, den es außerhalb des Kampfes gesehen hat, und fragt im Kampf gezielt nach seinem Namen. Bei diesen Debuffs kommen auch Warnung und Warnton im Kampf.
