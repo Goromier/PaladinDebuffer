@@ -1,5 +1,16 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.8
+- **Neu: Tooltip zeigt, was gebannt wird** (Vorschlag von Michael). Fährt man mit der Maus über das Läutern-Symbol (Läutern bzw. Reinigung des Glaubens), steht im Tooltip jetzt:
+  - der Zauber, der gewirkt wird,
+  - „Zu bannen:“ mit der Art in Farbe – Gift (grün), Krankheit (braun) oder Magie (blau),
+  - der Name des Debuffs,
+  - das Ziel (in Klassenfarbe),
+  - „+1 weiterer bannbarer Debuff“, wenn mehr als einer drauf ist.
+- Im Kampf, wenn WoW Forever dem Addon den Debuff verschweigt und nur der Aura-Container ihn zeigt, fragt der Tooltip das Spiel direkt nach dem ersten bannbaren Debuff und zeigt dessen Spiel-Tooltip (Name, Beschreibung, Art oben rechts).
+- Ein offener Tooltip aktualisiert sich, wenn sich der Debuff ändert.
+- Gilt für Gruppenanzeige und Raid-Kacheln. Abschaltbar wie bisher über die Tooltip-Option im Menü.
+
 ## 1.2.7
 - **Neu: Kopfleiste ohne Gruppe ausblenden** (Wunsch aus einer CurseForge-Rezension). Bist du in keiner Gruppe, verschwinden der blaue Verschiebe-Balken und die Spaltenköpfe (Läutern / Freiheit / Segen). Deine eigene Zeile bleibt sichtbar. Sobald du einer Gruppe beitrittst, ist die Leiste wieder da, auch mitten im Kampf.
 - Standardmäßig an, abschaltbar im Menü unter „Anzeige“ („Kopfleiste ausblenden, wenn ich in keiner Gruppe bin“).
