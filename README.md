@@ -46,6 +46,7 @@ Für andere Klassen bleibt das Addon inaktiv. Einstellungen werden pro Charakter
 | `/lh groesse 1.3` | Größe ändern (0.5 bis 2) (`scale`) |
 | `/lh liste add Name` / `/lh liste weg Name` / `/lh liste` | Eigene Bewegungs-Debuffs verwalten |
 | `/lh debuffs` | Zeigt, was auf dir erkannt wird (Fehlersuche) |
+| `/lh container` | Zeigt, ob die Warnzeilen für den Kampf bereit sind (Fehlersuche) |
 | `/lh reset` | Fensterpositionen zurücksetzen |
 | `/lh discord` | Link zu unserem Discord-Server |
 | `/lh hilfe` | Alle Befehle im Chat (`help`) |
