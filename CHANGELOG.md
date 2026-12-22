@@ -1,5 +1,13 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.9
+- **Neu: Bann-Warnung im Kampf für alle Debuffs** (wie im Paladin Healer seit 1.4.13). Bisher kamen die große Warnung „LÄUTERN: Name“ und der Warnton im Kampf nur bei Debuffs, die das Addon schon außerhalb des Kampfes gesehen hatte. WoW Forever verschweigt dem Addon im Kampf fast alle anderen.
+- Jetzt zeigt das Spiel die Warnzeile selbst: Text und Debuff-Symbol (Rahmen in der Farbe der Art) erscheinen, sobald ein bannbarer Debuff auf dir oder deiner Gruppe liegt, im Schlachtzug auf deiner eigenen Gruppe. Kennt das Addon den Debuff selbst, bleibt die normale Warnzeile, nichts doppelt.
+- Warnton auch für diese Zeilen, höchstens alle 3 Sekunden.
+- Es gelten die Schalter für Warnung, Warnton, Gift/Krankheit/Magie sowie „Mich selbst anzeigen“ und „Gruppenmitglieder anzeigen“.
+- Neu: `/lh container` zeigt, ob die Kampf-Warnzeilen bereit sind und wie oft das Spiel eine gezeigt hat.
+- Grenze: Zusätze wie „(zu weit)“ oder „(Abklingzeit)“ und rote Boss-Debuffs gibt es bei diesen Zeilen nicht, weil das Addon den Debuff dabei nicht kennt. Für andere Schlachtzuggruppen kommt die Warnung im Kampf weiterhin nur bei bekannten Debuffs; das Läutern-Symbol zeigt sie aber an.
+
 ## 1.2.8
 - **Neu: Tooltip zeigt, was gebannt wird** (Vorschlag von Michael). Fährt man mit der Maus über das Läutern-Symbol (Läutern bzw. Reinigung des Glaubens), steht im Tooltip jetzt:
   - der Zauber, der gewirkt wird,

@@ -8,7 +8,7 @@
 local ADDON, ns = ...
 local LH = CreateFrame("Frame", "LaeuternHelferCore")
 
-local VERSION = "1.2.8"
+local VERSION = "1.2.9"
 local DISCORD = "https://discord.gg/uEaAeNwx8R"
 
 -- Tastaturbelegung (Bindings.xml): naechsten Toten wiederbeleben
@@ -86,7 +86,9 @@ local T_DE = {
   DISCORD_POPUP = "Discord-Server |cff4fb3ffForever-Addons|r\nHilfe, Bugs & Ideen\n\nLink mit Strg+C kopieren und im Browser öffnen:",
   WN_TITLE = "Was ist neu im Läutern-Helfer?", WN_CLOSE = "Schließen", WN_NEVER = "Nicht mehr anzeigen",
   WN_HINT = "Jederzeit wieder öffnen mit /lh neu",
-  WN_TEXT = "|cffffd100Neu in 1.2.8: Tooltip zeigt, was gebannt wird|r\n"
+  WN_TEXT = "|cffffd100Neu in 1.2.9: Bann-Warnung im Kampf für alle Debuffs|r\n"
+    .. "Bisher kamen die große Warnung und der Warnton im Kampf nur bei Debuffs, die das Addon schon außerhalb des Kampfes gesehen hatte. Jetzt blendet das Spiel die Warnzeile „LÄUTERN: Name“ selbst ein (mit Debuff-Symbol), auch bei unbekannten Debuffs – für dich und deine Gruppe, im Schlachtzug für deine eigene Gruppe.\n\n"
+    .. "|cffffd100Neu in 1.2.8: Tooltip zeigt, was gebannt wird|r\n"
     .. "Fährst du mit der Maus über das Läutern-Symbol, steht im Tooltip jetzt der Name des Debuffs, seine Art in Farbe (Gift grün, Krankheit braun, Magie blau), das Ziel und ob es noch mehr zu bannen gibt.\n\n"
     .. "|cffffd100Neu in 1.2.7: Kopfleiste ohne Gruppe ausgeblendet|r\n"
     .. "Bist du in keiner Gruppe, verschwinden der blaue Verschiebe-Balken und die Spaltenköpfe. Deine eigene Zeile bleibt. Zum Verschieben ohne Gruppe /lh test benutzen. Abschaltbar im Menü unter „Anzeige“.\n\n"
@@ -172,7 +174,9 @@ local T_EN = {
   DISCORD_POPUP = "Discord server |cff4fb3ffForever-Addons|r\nHelp, bugs & ideas\n\nCopy the link with Ctrl+C and open it in your browser:",
   WN_TITLE = "What's new in Paladin Debuffer?", WN_CLOSE = "Close", WN_NEVER = "Don't show again",
   WN_HINT = "Open it again anytime with /lh new",
-  WN_TEXT = "|cffffd100New in 1.2.8: tooltip shows what gets dispelled|r\n"
+  WN_TEXT = "|cffffd100New in 1.2.9: dispel warning in combat for all debuffs|r\n"
+    .. "Until now, the big warning and sound only worked in combat for debuffs the addon had already seen outside of combat. Now the game itself shows the \"PURIFY: name\" line (with the debuff icon), even for unknown debuffs – for you and your party, and for your own group in raids.\n\n"
+    .. "|cffffd100New in 1.2.8: tooltip shows what gets dispelled|r\n"
     .. "Hover over the Purify icon: the tooltip now shows the debuff name, its type in color (poison green, disease brown, magic blue), the target and whether there is more to dispel.\n\n"
     .. "|cffffd100New in 1.2.7: header bar hidden when solo|r\n"
     .. "When you're not in a group, the blue drag bar and the column headers are hidden. Your own row stays. To move the window while solo, use /lh test. You can turn this off in the menu under \"Display\".\n\n"
@@ -2477,7 +2481,10 @@ end
 
 -- Schnittstelle fuer das Schlachtzugs-Modul
 ns.LH = { MakeIcon = MakeIcon, DrawIcon = DrawIcon, AttachAuraBox = AttachAuraBox, ScanUnit = ScanUnit, cache = cache, SPELL = SPELL, TEX = TEX,
-  IsBoss = IsBoss, ProcGlow = ProcGlow, NoteAuraUpdate = NoteAuraUpdate }
+  IsBoss = IsBoss, ProcGlow = ProcGlow, NoteAuraUpdate = NoteAuraUpdate,
+  -- NEU 1.2.9: fuer die Kampf-Warnung (Warnung.lua)
+  AuraTypes = AuraTypes, RetireAuraBox = RetireAuraBox, AURA_FILTER = AURA_FILTER, AURA_COLORS = AURA_COLORS,
+  plain = plain, try = try, T = T }
 
 local function Suffix(k)
   if k == "far" then return T.FAR elseif k == "cd" then return T.CD end
@@ -2529,7 +2536,7 @@ local function DrawRow(r, warns)
   end
 
   local label = UnitLabel(u, i)
-  if s1 then warns[#warns + 1] = { key = u .. ":disp", kind = "disp", boss = IsBoss(st.disp), text = T.W_DISP:format(label) .. Suffix(s1) } end
+  if s1 then warns[#warns + 1] = { key = u .. ":disp", kind = "disp", unit = u, boss = IsBoss(st.disp), text = T.W_DISP:format(label) .. Suffix(s1) } end
   if s2 then warns[#warns + 1] = { key = u .. ":move", kind = "move", boss = IsBoss(st.move), text = T.W_MOVE:format(label) .. Suffix(s2) } end
 end
 
@@ -2549,6 +2556,7 @@ local function PlayWarnSound(kinds, byType)
   end
   if id then pcall(PlaySound, id) end
 end
+ns.LH.PlayWarnSound = PlayWarnSound
 
 local function Redraw()
   local warns = {}
@@ -2582,6 +2590,10 @@ local function Redraw()
   else
     warnFrame.text:SetText("")
   end
+  -- NEU 1.2.9: Im Kampf zeigt das Spiel die Warnzeile bei Debuffs, die das
+  -- Addon nicht lesen kann (Warnung.lua)
+  local okW, errW = pcall(ns.Warn.Draw, warnFrame, warns)
+  if not okW and not firstErr then firstErr = errW end
 
   -- Warnton, sobald irgendein neuer Debuff dazukommt
   local keys, isNew, kinds = {}, false, {}
@@ -2589,6 +2601,8 @@ local function Redraw()
     keys[w.key] = true
     if not lastKeys[w.key] then isNew = true; kinds[w.kind or "disp"] = true end
   end
+  -- kein zweiter Ton, wenn die Kampf-Warnzeile ihn gerade gespielt hat
+  if isNew and not kinds.move and ns.Warn.JustPlayed() then isNew = false end
   if isNew and db.sound then PlayWarnSound(kinds, db.soundByType) end
   lastKeys = keys
 
@@ -3117,6 +3131,7 @@ local function Help()
   Print("/lh liste add Name  /  /lh liste weg Name  /  /lh liste  – eigene Bewegungs-Debuffs (Name oder Zauber-ID)")
   Print("/lh liste export  /  /lh liste import  – Liste teilen (eine Zeile zum Kopieren)")
   Print("/lh debuffs  – zeigt, was auf dir erkannt wird (Fehlersuche)")
+  Print("/lh container  – zeigt, ob die Warnzeilen für den Kampf bereit sind (Fehlersuche)")
   Print("/lh reset  – Fenster zurück an die Standardposition")
   Print("/lh discord  – Link zu unserem Discord-Server (Hilfe, Bugs & Ideen)")
   Print("/lh neu  – Fenster \"Was ist neu\" anzeigen")
@@ -3217,6 +3232,10 @@ SlashCmdList.LAEUTERNHELFER = function(msg)
     -- NEU 1.2.2: genaue Diagnose, welche Schnittstelle im Kampf noch Debuffs liefert
     local ok, err = pcall(DebugAuras, (arg ~= "" and arg) or "player")
     if not ok then Print("|cffff5555Diagnose-Fehler: " .. tostring(err) .. "|r") end
+  elseif cmd == "container" then
+    -- NEU 1.2.9: Stand der Kampf-Warnzeilen
+    Print("Version " .. VERSION .. " | Im Kampf: " .. tostring(InCombatLockdown() and true or false))
+    Print(ns.Warn.Status())
   elseif cmd == "reset" then
     if InCombatLockdown() then Print(T.AFTERCOMBAT) return end
     LaeuternHelferDB.barPos, LaeuternHelferDB.warnPos, LaeuternHelferDB.resPos = nil, nil, nil
