@@ -20,21 +20,12 @@ local WARN_ROW_H = 29
 local WARN_ICON = 24
 local boxes, holder = {}, nil
 local names = {}            -- zuletzt lesbare Namen (im Kampf evtl. geheim)
-local lastSoundAt = -10
-local diag = { built = 0, shows = 0 }
+local diag = {}
+local SOUND_FILE = 567397   -- Raid-Warnung, wie SOUNDKIT.RAID_WARNING
 
--- Das Spiel zeigt eine Kampf-Warnzeile: Warnton (hoechstens alle 3 Sekunden)
-local function OnWarnShow(c)
-  local now = GetTime()
-  diag.shows = diag.shows + 1
-  diag.last, diag.lastUnit = now, c.lhUnit
-  local db = LaeuternHelferDB
-  if not c.lhShown or not (db and db.sound) then return end
-  if now - lastSoundAt < 3 then return end
-  lastSoundAt = now
-  ns.LH.PlayWarnSound({ disp = true }, db.soundByType)
-end
-
+-- Hinweis: An die Aura-Knoepfe darf kein Skript (OnShow). Das Spiel lehnt es
+-- ab, weil es verraten wuerde, ob ein Debuff da ist. Den Ton macht darum
+-- Bannton.lua.
 local function BuildBox(k, unit, types, sig)
   local LH = ns.LH
   local ok, c = pcall(CreateFrame, "AuraContainer", nil, holder, "CustomAuraContainerTemplate")
@@ -94,8 +85,6 @@ local function BuildBox(k, unit, types, sig)
           ic:SetPoint("BOTTOMRIGHT", bd, "BOTTOMRIGHT", -2, 2)
           ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
           if f.SetIcon then pcall(f.SetIcon, f, ic) end
-          -- Warnton (wenn das Spiel uns das Auftauchen meldet)
-          f:HookScript("OnShow", function() OnWarnShow(c) end)
         end)
       end,
     })
@@ -106,7 +95,6 @@ local function BuildBox(k, unit, types, sig)
     diag.err = tostring(err)
     return nil
   end
-  diag.built = diag.built + 1
   diag.err = nil
   return c
 end
@@ -131,6 +119,16 @@ local function BuildAll()
   end
 end
 
+-- Fuer wen und bei welchen Debuffs das Spiel den Ton spielen soll
+local function SoundUnits(db)
+  local out = {}
+  for _, u in ipairs(WARN_UNITS) do
+    if (u == "player" and db.showSelf) or (u ~= "player" and db.showParty) then out[#out + 1] = u end
+  end
+  return out
+end
+local function ExtraIDs() return (select(2, ns.LH.DispCandidates())) end
+
 -- Bei jedem Zeichnen aufgerufen. warnFrame: Warnrahmen; warns: Warnungen, die
 -- das Addon selbst kennt – fuer diese Personen bleibt es bei der normalen
 -- Warnzeile (nichts doppelt).
@@ -145,9 +143,8 @@ function W.Draw(warnFrame, warns)
   local combat = InCombatLockdown() and true or false
   if not combat then BuildAll() end
 
-  -- Grosse Warnung aus, Warnton an: Zeilen unsichtbar, der Ton kommt trotzdem
-  holder:SetAlpha(db.warn and 1 or 0)
-  local enabled = combat and (db.warn or db.sound) and LH.cache.disp ~= nil
+  local enabled = combat and db.warn and LH.cache.disp ~= nil
+  ns.BannTon.Update(db.sound and LH.cache.disp ~= nil, (LH.AuraTypes()), SOUND_FILE, SoundUnits(db), ExtraIDs)
   local alpha = 0.7 + 0.3 * math.sin(GetTime() * 6)
 
   for k, unit in ipairs(WARN_UNITS) do
@@ -191,11 +188,6 @@ function W.Draw(warnFrame, warns)
   end
 end
 
--- Hat eine Kampf-Warnzeile gerade erst den Bann-Ton gespielt?
-function W.JustPlayed()
-  return GetTime() - lastSoundAt < 1.5
-end
-
 -- Fuer /lh container
 function W.Status()
   local out = {}
@@ -203,7 +195,6 @@ function W.Status()
     local c = boxes[k]
     out[#out + 1] = unit .. "=" .. (c and (c.lhShown and "an" or "bereit") or "fehlt")
   end
-  return ("Kampf-Warnzeilen: %s | vom Spiel gezeigt: %d%s%s"):format(table.concat(out, ", "), diag.shows,
-    diag.last and (" (zuletzt vor %.0f s, %s)"):format(GetTime() - diag.last, tostring(diag.lastUnit)) or "",
+  return ("Kampf-Warnzeilen: %s%s"):format(table.concat(out, ", "),
     diag.err and (" |cffff5555Fehler: " .. diag.err .. "|r") or "")
 end

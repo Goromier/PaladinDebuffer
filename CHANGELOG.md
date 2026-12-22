@@ -1,5 +1,13 @@
 # Paladin Debuffer (Läutern-Helfer) – Changelog
 
+## 1.2.10
+- **Behoben: Kein Warnton beim Läutern im Kampf** (gemeldet von Michael). Die Warnzeile war da, der Ton blieb stumm. Ursache: Der Ton hing an einem Skript auf der Anzeige des Spiels, und solche Skripte lehnt WoW Forever ab. Jetzt nutzt das Addon den Weg, den das Spiel dafür vorsieht: Es meldet schon vor dem Kampf an, bei welchen Debuffs der Ton kommen soll, und das Spiel spielt ihn dann selbst, höchstens alle 3 Sekunden je Debuff und Person.
+- Angemeldet werden die Gifte, Krankheiten und Magie-Debuffs aus den Spieldaten und alle, die das Addon selbst schon gesehen hat. Fehlt einer in den Spieldaten, erscheint nur die Warnzeile ohne Ton.
+- Der Ton gilt für dich und deine Gruppe, im Schlachtzug für deine eigene Gruppe. Kommt jemand erst mitten im Kampf dazu, gibt es für diese Person bis zum Kampfende keinen Ton.
+- **Behoben: Alle Segen-Symbole leuchteten mitten im Kampf auf, obwohl die Segen aktiv waren** (gemeldet von Michael). Das Addon hielt „keine Buffs lesbar“ für „kein Segen da“, wenn das Spiel die Buffs schon kurz vor dem Kampf verschwieg oder jemand zu weit weg war. Jetzt zählt „fehlt“ nur, wenn die Buffs gerade wirklich lesbar sind. Sonst bleibt der letzte sichere Stand stehen.
+- Erneuerst du einen Segen im Kampf, merkt sich das Addon das und meldet ihn nicht mehr als abgelaufen.
+- `/lh container` zeigt jetzt, wie viele Töne angemeldet sind.
+
 ## 1.2.9
 - **Neu: Bann-Warnung im Kampf für alle Debuffs** (wie im Paladin Healer seit 1.4.13). Bisher kamen die große Warnung „LÄUTERN: Name“ und der Warnton im Kampf nur bei Debuffs, die das Addon schon außerhalb des Kampfes gesehen hatte. WoW Forever verschweigt dem Addon im Kampf fast alle anderen.
 - Jetzt zeigt das Spiel die Warnzeile selbst: Text und Debuff-Symbol (Rahmen in der Farbe der Art) erscheinen, sobald ein bannbarer Debuff auf dir oder deiner Gruppe liegt, im Schlachtzug auf deiner eigenen Gruppe. Kennt das Addon den Debuff selbst, bleibt die normale Warnzeile, nichts doppelt.

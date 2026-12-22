@@ -468,7 +468,7 @@ local function DrawTile(b, warns, seen)
   if seen[key] then return end
   seen[key] = true
   local label = type(name) == "string" and name or "?"
-  if s1 then warns[#warns + 1] = { key = key .. ":disp", kind = "disp", unit = u, boss = ns.LH.IsBoss(st.disp), text = A.T.W_DISP:format(label) .. A.Suffix(s1) } end
+  if s1 then warns[#warns + 1] = { key = key .. ":disp", kind = "disp", unit = u, d = st.disp, boss = ns.LH.IsBoss(st.disp), text = A.T.W_DISP:format(label) .. A.Suffix(s1) } end
   if s2 then warns[#warns + 1] = { key = key .. ":move", kind = "move", boss = ns.LH.IsBoss(st.move), text = A.T.W_MOVE:format(label) .. A.Suffix(s2) } end
 end
 
