@@ -144,7 +144,7 @@ function W.Draw(warnFrame, warns)
   if not combat then BuildAll() end
 
   local enabled = combat and db.warn and LH.cache.disp ~= nil
-  ns.BannTon.Update(db.sound and LH.cache.disp ~= nil, (LH.AuraTypes()), SOUND_FILE, SoundUnits(db), ExtraIDs)
+  ns.BannTon.Update(db.sound and LH.cache.disp ~= nil, (LH.AuraTypes()), ns.BannTon.File(db.volume, SOUND_FILE), SoundUnits(db), ExtraIDs)
   local alpha = 0.7 + 0.3 * math.sin(GetTime() * 6)
 
   for k, unit in ipairs(WARN_UNITS) do
