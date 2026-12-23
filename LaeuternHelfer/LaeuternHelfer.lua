@@ -8,7 +8,8 @@
 local ADDON, ns = ...
 local LH = CreateFrame("Frame", "LaeuternHelferCore")
 
-local VERSION = "1.2.10"
+local VERSION = "1.2.11"
+ns.TonPfad = "Interface\\AddOns\\LaeuternHelfer\\Sounds\\"  -- fuer Bannton.lua
 local DISCORD = "https://discord.gg/uEaAeNwx8R"
 
 -- Tastaturbelegung (Bindings.xml): naechsten Toten wiederbeleben
@@ -86,7 +87,11 @@ local T_DE = {
   DISCORD_POPUP = "Discord-Server |cff4fb3ffForever-Addons|r\nHilfe, Bugs & Ideen\n\nLink mit Strg+C kopieren und im Browser öffnen:",
   WN_TITLE = "Was ist neu im Läutern-Helfer?", WN_CLOSE = "Schließen", WN_NEVER = "Nicht mehr anzeigen",
   WN_HINT = "Jederzeit wieder öffnen mit /lh neu",
-  WN_TEXT = "|cffffd100Behoben in 1.2.10: Warnton und Segen-Anzeige im Kampf|r\n"
+  VOLUME = "Lautstärke Warnton:",
+  VOLUME_TIP = "Loslassen spielt den Ton zur Probe. Bei 100 % kommt der Originalton des Spiels. Darunter bekommt das Läutern einen eigenen Ton, weil das Spiel den Originalton dort nicht leiser abspielen kann. Im Kampf geändert, gilt der neue Wert für das Läutern erst nach dem Kampf.",
+  WN_TEXT = "|cffffd100Neu in 1.2.11: Lautstärke-Regler für den Warnton|r\n"
+    .. "Im Menü (/lh) unter „Warnton“ stellst du die Lautstärke von 10 bis 100 % ein. Unter 100 % kommt beim Läutern ein eigener Ton, weil das Spiel den Originalton dort nicht leiser abspielen kann.\n\n"
+    .. "|cffffd100Behoben in 1.2.10: Warnton und Segen-Anzeige im Kampf|r\n"
     .. "Der Warnton beim Läutern blieb im Kampf stumm. Jetzt spielt das Spiel den Ton selbst: Das Addon meldet dafür schon vor dem Kampf alle bekannten Gifte, Krankheiten und Magie-Debuffs an.\n"
     .. "Die Segen-Symbole leuchten nicht mehr alle auf, wenn das Spiel dem Addon die Buffs gerade verschweigt. Dann bleibt der letzte sichere Stand stehen.\n\n"
     .. "|cffffd100Neu in 1.2.9: Bann-Warnung im Kampf für alle Debuffs|r\n"
@@ -177,7 +182,11 @@ local T_EN = {
   DISCORD_POPUP = "Discord server |cff4fb3ffForever-Addons|r\nHelp, bugs & ideas\n\nCopy the link with Ctrl+C and open it in your browser:",
   WN_TITLE = "What's new in Paladin Debuffer?", WN_CLOSE = "Close", WN_NEVER = "Don't show again",
   WN_HINT = "Open it again anytime with /lh new",
-  WN_TEXT = "|cffffd100Fixed in 1.2.10: warning sound and blessing icons in combat|r\n"
+  VOLUME = "Warning volume:",
+  VOLUME_TIP = "Release to hear a preview. At 100 % you get the original game sound. Below that, dispel warnings use the addon's own sound, because the game cannot play the original one more quietly there. If changed in combat, dispel warnings use the new value after combat.",
+  WN_TEXT = "|cffffd100New in 1.2.11: volume slider for the warning sound|r\n"
+    .. "Set the volume from 10 to 100 % in the menu (/lh), below the warning sound option. Below 100 %, dispel warnings use the addon's own sound, because the game cannot play the original one more quietly there.\n\n"
+    .. "|cffffd100Fixed in 1.2.10: warning sound and blessing icons in combat|r\n"
     .. "The dispel warning sound stayed silent in combat. Now the game plays it: before combat, the addon registers all known poisons, diseases and magic debuffs.\n"
     .. "The blessing icons no longer all light up while the game hides buffs from the addon. The last reliable state is kept instead.\n\n"
     .. "|cffffd100New in 1.2.9: dispel warning in combat for all debuffs|r\n"
@@ -223,7 +232,7 @@ local DEFAULTS = {
   scale = 1.0, locked = false,
   showSelf = true, showParty = true, hideEmpty = false, tooltip = true, hideHeaderSolo = true,
   poison = true, disease = true, magic = true, useCleanse = true, move = true,
-  warn = true, sound = true, soundByType = true, procGlow = true, blessEnabled = true, auraEnabled = true,
+  warn = true, sound = true, volume = 100, soundByType = true, procGlow = true, blessEnabled = true, auraEnabled = true,
   raidMode = "auto", raidTanks = true, autoRes = true, resButton = true, lang = "auto",
 }
 
@@ -2591,7 +2600,7 @@ local function PlayWarnSound(kinds, byType)
       if kinds[k] then id = SOUNDKIT[SOUND_BY_KIND[k]] or id break end
     end
   end
-  if id then pcall(PlaySound, id) end
+  if id then ns.BannTon.Play(id, LaeuternHelferDB.volume, kinds.disp and not kinds.heal) end
 end
 
 local function Redraw()
@@ -2878,6 +2887,10 @@ local function BuildOptions()
   Header(T.SEC_ALERT)
   Check("warn")
   Check("sound")
+  ns.BannTon.Slider(opt, cx + 22, y, 150, T.VOLUME, T.VOLUME_TIP,
+    function() return LaeuternHelferDB.volume end, function(v) LaeuternHelferDB.volume = v end,
+    function() PlayWarnSound({ disp = true }, LaeuternHelferDB.soundByType) end)
+  y = y - 28
   Check("soundByType")
   Check("procGlow", function()
     for _, r in ipairs(rows) do
