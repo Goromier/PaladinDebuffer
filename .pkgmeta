@@ -1,0 +1,18 @@
+# Einstellungen für den BigWigs Packager (https://github.com/BigWigsMods/packager).
+# In die Zip kommt nur der Ordner LaeuternHelfer.
+package-as: LaeuternHelfer
+
+move-folders:
+  LaeuternHelfer/LaeuternHelfer: LaeuternHelfer
+
+ignore:
+  - CHANGELOG.md
+  - LICENSE
+  - README.md
+  - release-notes.md
+  - tools
+
+# Diese Datei legt der Ablauf in .github/workflows/curseforge.yml an.
+manual-changelog:
+  filename: release-notes.md
+  markup-type: markdown
